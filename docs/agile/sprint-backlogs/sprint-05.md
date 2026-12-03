@@ -1,8 +1,8 @@
 # Sprint 05 — Release readiness
 
-## Settings design review — 2026-11-25
+## Settings 0.12.0 — 2026-12-03
 
-[Settings page design](../../design/settings.md) records the supplied GitLab reference patterns, an always-visible Preferences section with a language dropdown, collapsible Material 3 sections and planned acceptance cases. The design inventories existing server policies and proposed account preferences. The page is awaiting design review before implementation.
+Implemented Preferences, Object display and administrator token policy. Nextcloud configuration stores account preferences and the administrator policy. New secret lengths are 16–64 characters, default 32. The local candidate passed the installed HTTP suites and desktop/compact Settings browser flows. See [feature test cases](../../software/09-feature-test-cases.md) for observed results and remaining gates. Production acceptance from earlier sprints remains open.
 
 ## Drawer bucket section (0.11.1) — 2026-11-25
 

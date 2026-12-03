@@ -1,6 +1,6 @@
 # Media Storage Settings
 
-**Status:** Design for review, 2026-11-25.
+**Status:** Implemented in 0.12.0, 2026-12-03.
 
 ## Reference findings
 
@@ -22,20 +22,20 @@ Each collapsible header has a title, a short description or current value, and a
 | Group | Control | Current support |
 | --- | --- | --- |
 | Preferences | Interface language | New account preference and translation catalog. Use an English/Thai dropdown, with English as the proposed initial value. |
-| Preferences | Starting bucket | Proposed account preference. Open the selected owned bucket when launching Objects without a bookmark. Use Library if the saved bucket is unavailable. |
-| Object display | Objects per load | The explorer and its paged backend currently cap each batch at 25. Proposed 25/50/100 values require updating the paged request, backend validation, and response checks. Preserve the separate external listing contract. |
+| Preferences | Starting bucket | Account preference. Open the selected owned bucket when launching Objects without a bookmark. Use Library if the saved bucket is unavailable. |
+| Object display | Objects per load | The explorer supports batches of 25, 50 or 100. The paged session endpoint accepts up to 100 and the default remains 25. Preserve the separate external listing contract. |
 | Object display | Default sort | The explorer already supports Name and Type and preserves the active sort in navigation. A saved default can apply when opening a view without an explicit sort. |
 | Object display | Show list thumbnails | The explorer already renders thumbnails. A new preference can avoid thumbnail requests in the list and keep previews available in Object details. |
-| API token policy | Token secret length | New admin policy. Propose 32 characters for the secret suffix of `ms_<selector>.<secret>`. Evaluate 16 as the minimum. Apply to newly issued and rotated credentials. |
+| API token policy | Token secret length | Admin policy defaults to 32 characters for the secret suffix of `ms_<selector>.<secret>`. Accepted lengths are 16–64. Apply to newly issued and rotated credentials. |
 | API token policy | Maximum API token lifetime | Existing server policy `max_token_lifetime`. The default is 365 days. |
-| API token policy | Suggested expiry | Proposed admin setting for the initial expiry shown in Create token. The current form suggests seven days, bounded by server policy. Users can still choose their own expiry within that limit. |
+| API token policy | Suggested expiry | Sets the initial expiry shown in Create token, default seven days and bounded by server policy. Users can still choose their own expiry within that limit. |
 | Uploads | Maximum upload size | Existing admin policy `max_upload_bytes`. Default 100 MiB. Show the effective limit after applying app and PHP request limits. |
 | Delivery protection | Hotlink protection and allowed domains | Existing admin policies `delivery_hotlink_protection` and `delivery_allowed_domains`. |
 | Delivery protection | Request rate, concurrent streams, maximum stream duration | Existing admin limits. Reserve these controls for advanced administration. |
 
-For the first implementation, propose Preferences, Object display, and API token policy. Keep the remaining administrator controls available through existing Nextcloud app configuration until designed in the UI. Per-account settings belong to the signed-in account. Server policy changes require administrator authorization.
+The first implementation includes Preferences, Object display, and API token policy. Keep the remaining administrator controls available through existing Nextcloud app configuration until designed in the UI. Per-account settings belong to the signed-in account. Server policy changes require administrator authorization.
 
-The current token generator uses 32 random bytes encoded as 43 Base64URL characters. The selector is 32 hexadecimal characters and is separate from the secret. A uniformly random secret made from a 64-character alphabet provides 96 bits at 16 characters and 192 bits at 32. Use a cryptographically secure generator. When supporting configurable lengths, validate the supported format independently of the current issuance setting so an existing credential keeps working until expiry or revocation. Existing database records store a verifier. Keep secrets out of settings responses.
+Before 0.12.0 the token generator used 32 random bytes encoded as 43 Base64URL characters. The selector is 32 hexadecimal characters and is separate from the secret. A uniformly random secret made from a 64-character alphabet provides 96 bits at 16 characters and 192 bits at 32. Use a cryptographically secure generator. When supporting configurable lengths, validate the supported format independently of the current issuance setting so an existing credential keeps working until expiry or revocation. Existing database records store a verifier. Keep secrets out of settings responses.
 
 ## Boundaries and additional candidates
 
@@ -52,4 +52,4 @@ An import preference could preselect Keep folder or Import contents here, using 
 - Select a starting bucket, open an explicit bookmark, and verify that deleting the saved bucket falls back to Library. Change the default sort and verify that explicitly sorted bookmarks retain their sort. Disable list thumbnails and verify that list thumbnail requests stop while Object details still loads its preview.
 - Select 50 objects per load in a folder with more than 50 objects. Verify the first batch and subsequent batches are complete and contain no duplicates. Try invalid sizes and verify they are rejected.
 - As an administrator, change the secret length and verify both issuance and rotation produce the selected number of characters. Verify previously issued credentials continue to work and non-admin requests cannot change the policy. Test rejected lengths and save failures.
-- Review the reference-derived design before implementing. Run the acceptance cases against a signed-in local Nextcloud instance when the Settings page is available.
+- See the feature test cases for observed local results and remaining validation.

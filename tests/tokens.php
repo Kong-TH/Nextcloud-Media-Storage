@@ -60,8 +60,12 @@ $folder = $vfs->create('alice', 'allowed'); $inside = $vfs->create('alice', 'ins
 $outside = $vfs->create('alice', 'outside'); $bobFolder = $vfs->create('bob', 'bob-only');
 $issued = $tokens->issue('alice', 'Read backend', ['media:read'], time() + 3600);
 $id = $issued['token']['id']; $header = 'Bearer ' . $issued['secret'];
-check(preg_match('/^ms_[a-f0-9]{32}\.[A-Za-z0-9_-]{43}$/D', $issued['secret']) === 1, 'Credential has random selector and 256-bit secret');
+check(preg_match('/^ms_[a-f0-9]{32}\.[A-Za-z0-9_-]{32}$/D', $issued['secret']) === 1, 'Credential has random selector and 192-bit secret');
 $secret = explode('.', $issued['secret'])[1];
+$legacySecret = str_repeat('a', 43);
+$repository->update('alice', $id, ['token_hash' => hash('sha256', $legacySecret)]);
+check($tokens->authenticate('Bearer ms_' . $id . '.' . $legacySecret)['id'] === $id, 'Previously issued 43-character secret remains valid');
+$repository->update('alice', $id, ['token_hash' => hash('sha256', $secret)]);
 check($repository->rows[$id]['token_hash'] === hash('sha256', $secret), 'Only verifier stored');
 check(!str_contains(json_encode($repository->rows), $secret), 'No plaintext credential in storage');
 check(!isset($issued['token']['token_hash']), 'Issue metadata hides verifier');

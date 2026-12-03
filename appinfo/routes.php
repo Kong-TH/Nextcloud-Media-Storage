@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 declare(strict_types=1);
 return ['routes' => [
+    ['name' => 'settings#index', 'url' => '/api/v1/settings', 'verb' => 'GET'],
+    ['name' => 'settings#update', 'url' => '/api/v1/settings', 'verb' => 'PUT'],
+    ['name' => 'settings#updatePolicy', 'url' => '/api/v1/settings/token-policy', 'verb' => 'PUT'],
     ['name' => 'pathMedia#read', 'url' => '/external/v1/media/{path}', 'verb' => 'GET', 'requirements' => ['path' => '.+']],
     ['name' => 'pathMedia#read', 'url' => '/external/v1/media/{path}', 'verb' => 'HEAD', 'postfix' => 'head', 'requirements' => ['path' => '.+']],
     ['name' => 'pathMedia#create', 'url' => '/external/v1/signed-urls', 'verb' => 'POST'],

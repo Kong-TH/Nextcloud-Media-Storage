@@ -21,5 +21,5 @@ export function expiryBounds(policy) {
  if(!Number.isInteger(policy?.server_time)||!Number.isInteger(policy?.max_lifetime_seconds)||policy.max_lifetime_seconds<60||policy.max_lifetime_seconds>31536000)throw new Error('Token lifetime policy is unavailable. Close this dialog and retry after updating the app.')
  const min=Math.ceil((policy.server_time+1)/60)*60
  const max=Math.floor((policy.server_time+policy.max_lifetime_seconds)/60)*60
- return {min,max,suggested:Math.max(min,Math.min(max,Math.floor((policy.server_time+7*86400)/60)*60))}
+ return {min,max,suggested:Math.max(min,Math.min(max,Math.floor((policy.server_time+(policy.suggested_lifetime_seconds??7*86400))/60)*60))}
 }

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup>
-import {ref,computed,onMounted,onBeforeUnmount} from 'vue'
+import {ref,computed,onMounted,onBeforeUnmount,inject} from 'vue'
 import {api,uploadFile} from '../api.js'
 import {validName} from '../rules.js'
 import Icon from './MaterialIcon.vue'
@@ -41,20 +41,21 @@ async function send(){
 }
 onMounted(loadPolicy)
 onBeforeUnmount(()=>{alive=false;controller?.abort()})
+const tr = inject('translate', value => value)
 </script>
 <template>
 <div class="upload-panel">
 <div class="upload-content">
 <p>Add an image or video from your device. Originals are stored in your Nextcloud files under <strong class="upload-storage" dir="ltr">Media Storage/YYYY-MM-DD/</strong></p>
 <p id="upload-policy" class="field-help">Maximum {{limit}}. JPEG, PNG, GIF, WebP, AVIF, MP4, WebM or Ogg video. Dates use your account timezone, falling back to UTC.</p>
-<md-text-button v-if="!policy" type="button" @click="loadPolicy">Retry upload policy</md-text-button>
-<div class="upload-choice"><input id="upload-file" ref="fileInput" type="file" hidden :accept="policy?.mime_types.join(',')" :disabled="active || attempted || !policy" aria-label="Choose upload file" @change="choose"><md-outlined-button id="choose-upload" type="button" :disabled="active || attempted || !policy" aria-describedby="upload-policy selected-upload" @click="fileInput.click()"><Icon slot="icon" name="image" />Choose file</md-outlined-button><p id="selected-upload" role="status">{{file?.name || 'No file selected'}}</p></div>
+<md-text-button v-if="!policy" type="button" @click="loadPolicy">{{tr("Retry upload policy")}}</md-text-button>
+<div class="upload-choice"><input id="upload-file" ref="fileInput" type="file" hidden :accept="policy?.mime_types.join(',')" :disabled="active || attempted || !policy" aria-label="Choose upload file" @change="choose"><md-outlined-button id="choose-upload" type="button" :disabled="active || attempted || !policy" aria-describedby="upload-policy selected-upload" @click="fileInput.click()"><Icon slot="icon" name="image" />{{tr("Choose file")}}</md-outlined-button><p id="selected-upload" role="status">{{file?.name || 'No file selected'}}</p></div>
 <md-outlined-text-field id="upload-name" label="Display name" required :value="name" :disabled="active || attempted" supporting-text="This names the virtual link; the original gets a unique storage filename." @input="name=$event.target.value" />
 <p v-if="file" class="field-help">{{new Intl.NumberFormat().format(file.size)}} bytes · Current virtual folder</p>
 <div v-if="active" class="upload-progress"><md-linear-progress :value="progress??0" :indeterminate="progress===null || progress===1 || checking" aria-label="Upload progress" /><p role="status">{{checking?'Checking upload status…':progress===1?'Transfer complete. Saving in Nextcloud…':progress===null?'Uploading…':'Uploading: '+Math.floor(progress*100)+'%'}}</p></div>
 <p class="field-help">Stop cancels transmission; it cannot undo an upload already saved. Moving or removing links later keeps originals in Nextcloud.</p><p v-if="attempted && !active" class="field-help">To choose a different file or display name, close and reopen Upload.</p>
-<p v-if="message && !active" role="status">{{message}}</p><p v-if="error" class="error" role="alert">{{error}}</p>
+<p v-if="message && !active" role="status">{{message}}</p><p v-if="error" class="error" role="alert">{{tr(error)}}</p>
 </div>
-<div class="dialog-actions upload-actions"><md-text-button v-if="active" id="upload-stop" type="button" :disabled="checking" @click="stop">Stop upload</md-text-button><md-text-button v-else type="button" @click="emit('close')">Cancel</md-text-button><md-filled-button id="upload-send" type="button" :disabled="active || !file || !policy || !policy.max_bytes" @click="send">{{attempted?'Retry upload':'Upload'}}</md-filled-button></div>
+<div class="dialog-actions upload-actions"><md-text-button v-if="active" id="upload-stop" type="button" :disabled="checking" @click="stop">{{tr("Stop upload")}}</md-text-button><md-text-button v-else type="button" @click="emit('close')">{{tr("Cancel")}}</md-text-button><md-filled-button id="upload-send" type="button" :disabled="active || !file || !policy || !policy.max_bytes" @click="send">{{attempted?'Retry upload':'Upload'}}</md-filled-button></div>
 </div>
 </template>

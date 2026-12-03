@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0 — Media Storage Settings, 2026-12-03
+
+- Add account preferences for English/Thai, starting bucket, object batch size, default sort and list thumbnails.
+- Add administrator controls for token secret length, maximum lifetime and suggested expiry. Existing 43-character secrets remain valid.
+- Include the drawer footer refinement in the Settings build.
+- Minor bump for new settings and token policy controls.
+
 ## 0.11.1 — Drawer layout and search reset, 2026-11-25
 
 - Group Buckets below the workspace menu with a dedicated surface, consistent spacing and a live filter styled like folder search.

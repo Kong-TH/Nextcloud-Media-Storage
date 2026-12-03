@@ -49,6 +49,16 @@ $store->insert(['id'=>'image','owner_id'=>'alice','parent_id'=>$root,'name'=>'AA
 $store->insert(['id'=>'video','owner_id'=>'alice','parent_id'=>$root,'name'=>'AAA video','name_key'=>'video','node_type'=>'media']);
 $db->executeStatement('INSERT INTO ms_bindings VALUES (?, ?, ?)',['image','alice','image/png']);
 $db->executeStatement('INSERT INTO ms_bindings VALUES (?, ?, ?)',['video','alice','video/mp4']);
+foreach ([50,100] as $limit) {
+    $first = $vfs->objectPage('alice', $root, '', 'name', $limit, 0, null);
+    check(count($first['nodes']) === $limit && $first['total'] === 102 && $first['has_more'], 'Larger first batch reports exact count');
+    $rows = $first['nodes'];
+    while ($first['has_more']) {
+        $first = $vfs->objectPage('alice', $root, '', 'name', $limit, $first['next_offset'], $first['revision']);
+        $rows = array_merge($rows, $first['nodes']);
+    }
+    check(count($rows) === 102 && count(array_unique(array_column($rows, 'id'))) === 102, 'Larger batches exhaust without duplicate entries');
+}
 $typed=$vfs->objectPage('alice',$root,'','type',25,100,1);
 check(array_column($typed['nodes'],'id')===['image','video']&&$typed['nodes'][0]['binding']['mime_type']==='image/png','Type sorting is global and uses joined MIME metadata');
 $named=$vfs->objectPage('alice',$root,'','name',25,0,null);check($named['nodes'][0]['id']==='image','Name ordering is applied before pagination');
@@ -57,7 +67,7 @@ $store->insert(['id'=>'literal','owner_id'=>'alice','parent_id'=>$root,'name'=>'
 check($vfs->objectPage('alice',$root,'%_','name',25,0,null)['total']===1,'Search escapes SQL wildcard characters');
 $db->executeStatement('UPDATE ms_nodes SET lock_version = 2 WHERE id = ?',[$root]);
 denied(fn()=>$vfs->objectPage('alice',$root,'','name',25,25,1),409,'Changed collection rejects shifted offset');
-foreach([[26,0,null,'name'],[25,-1,null,'name'],[25,25,null,'name'],[25,0,-1,'name'],[25,0,null,'invalid']] as [$limit,$offset,$revision,$sort])denied(fn()=>$vfs->objectPage('alice',$root,'',$sort,$limit,$offset,$revision),400,'Invalid paging input rejected');
+foreach([[101,0,null,'name'],[25,-1,null,'name'],[25,25,null,'name'],[25,0,-1,'name'],[25,0,null,'invalid']] as [$limit,$offset,$revision,$sort])denied(fn()=>$vfs->objectPage('alice',$root,'',$sort,$limit,$offset,$revision),400,'Invalid paging input rejected');
 $db->onQuery=function($sql)use($db,$root){if(str_contains($sql,'listing_mime')){$db->onQuery=null;$db->executeStatement('UPDATE ms_nodes SET lock_version = 3 WHERE id = ?',[$root]);}};
 denied(fn()=>$vfs->objectPage('alice',$root,'','name',25,0,null),409,'Concurrent mutation during count/page reads rejects mixed result');
 $legacy=$vfs->listing('alice',$root,'',100,0);check(count($legacy['nodes'])===100&&!isset($legacy['revision']),'Legacy API contract preserved');

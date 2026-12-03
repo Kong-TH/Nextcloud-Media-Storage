@@ -17,6 +17,7 @@ let fixtureRevision=1;let next=1,requestCount=0;const nodeOffsets=[];const rows=
 const appVersion=JSON.parse(await readFile('package.json','utf8')).version
 let fixturePolicy=true,fixtureLifetime=3600,uploadMode='normal'
 const uploads=new Map()
+let preferences={language:'en',starting_bucket:'',page_size:25,default_sort:'name',show_thumbnails:true}
 const buckets=[{id:'root',name:'Library',is_default:true}],tokens=[]
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
@@ -55,6 +56,11 @@ const server=createServer(async(req,res)=>{
   send(record);return
  }
  const body=raw.length?JSON.parse(raw.toString()):{}
+ if(path==='/settings'){
+  if(req.method==='PUT'){preferences={...preferences,...body.preferences};send({preferences})}
+  else send({preferences,token_policy:null})
+  return
+ }
  if(path==='/buckets'){if(req.method==='POST'){if(buckets.some(b=>b.name===body.name)){send({error:'Bucket name already exists.'},409);return}const b={id:'b'+next++,name:body.name,is_default:false};buckets.push(b);send(b,201)}else send({buckets,has_more:false});return}
  if(path.startsWith('/buckets/')){
   const id=path.split('/')[2],index=buckets.findIndex(b=>b.id===id)
@@ -124,6 +130,21 @@ try{
  next=beforePickerNext
  if(!process.argv.includes('--picker-only')){
  if(!process.argv.includes('--selection-only')){
+ await click('#open-settings')
+ await wait("document.querySelector('#settings-language')?.displayText==='English'")
+ check('Preferences stays visible while Object display starts collapsed',await evaluate("document.querySelector('#settings-preferences').textContent==='Preferences' && !document.querySelector('#settings details').open"))
+ check('Ordinary account cannot see token policy controls',await evaluate("!document.querySelector('#settings-secret-length')"))
+ await chooseSelect({evaluate,click,wait,check},'#settings-language','th')
+ await click('#settings form md-filled-button')
+ await wait("document.querySelector('#media-design').lang==='th'")
+ await send('Page.reload')
+ await wait("document.querySelector('#settings-language')?.displayText==='ไทย'")
+ check('Settings route and saved language survive reload',await evaluate("location.hash.includes('page=settings') && document.querySelector('#main h1').textContent==='การตั้งค่า'"))
+ await chooseSelect({evaluate,click,wait,check},'#settings-language','en')
+ await click('#settings form md-filled-button')
+ await wait("document.querySelector('#media-design').lang==='en'")
+ await click('#drawer > nav > button:first-child')
+ await wait("document.querySelector('#objects').textContent.includes('Photo.png')")
  check('Real Vue mount renders server rows',await evaluate("document.querySelector('#objects').textContent.includes('Photo.png')"))
  check('Drawer footer shows supplied version only',await evaluate("document.querySelector('.drawer-footer').textContent.trim()=== "+JSON.stringify('v'+appVersion)+"&&!document.querySelector('#media-design').textContent.includes('Your media, organized.')&&!document.querySelector('#media-design').textContent.includes('Files stay in Nextcloud.')"))
  await checkBucketLayout(1440)
@@ -150,7 +171,7 @@ try{
  const bucketFilter = '.bucket-section input[type=search]'
  await evaluate(`(() => {const input=document.querySelector('${bucketFilter}');input.focus();input.value='no such bucket';input.dispatchEvent(new Event('input',{bubbles:true}))})()`)
  await wait("document.querySelector('.bucket-section').textContent.includes('No matching buckets')")
- check('Filtering buckets leaves workspace destinations visible',await evaluate("document.querySelectorAll('#drawer > nav .destination').length===2 && document.querySelector('.bucket-section #add-bucket').getBoundingClientRect().width>0"))
+ check('Filtering buckets leaves workspace destinations visible',await evaluate("document.querySelectorAll('#drawer > nav .destination').length===3 && document.querySelector('.bucket-section #add-bucket').getBoundingClientRect().width>0"))
  await evaluate(`(() => {const input=document.querySelector('${bucketFilter}');input.value='';input.dispatchEvent(new Event('input',{bubbles:true}))})()`)
  await wait("document.querySelector('.bucket-section #bucket-root')")
  await click('#add-bucket');await wait("document.querySelector('#task').open");await input('Brand');await click('#task md-filled-button');await wait("!document.querySelector('#task').open&&document.querySelector('h1').textContent==='Brand'")
@@ -176,7 +197,7 @@ try{
   {id:'revoked',name:'Retired automation',expires_at:now-100,status:'revoked',revoked_at:now-200,scopes:['media:read']},
   {id:'expired',name:'Old image reader',expires_at:now-100,status:'expired',scopes:['media:read']}
  ])
- await evaluate("document.querySelector('#drawer nav button:last-child').click()")
+ await evaluate("document.querySelector('#drawer > nav button:nth-child(2)').click()")
  await wait("document.querySelectorAll('.token-row').length===5")
  check('Dashboard status counts distinguish revoked, expired and expiring subset',await evaluate("[...document.querySelectorAll('.token-summary strong')].map(e=>e.textContent).join(',')==='3,2,1,1'"))
  await evaluate("document.querySelectorAll('.token-summary')[1].click()")

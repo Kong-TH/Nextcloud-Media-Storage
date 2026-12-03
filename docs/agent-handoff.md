@@ -7,11 +7,11 @@ Open work at this checkpoint:
 - **Sprints 01–02:** Live shared and external mount coverage, including ambiguous file bindings, and a review of concurrent account deletion, uploads and token issuance.
 - **Sprint 03:** Physical mobile and keyboard acceptance, browser zoom and contrast across UI states.
 - **Sprint 05:** [US-MS-08 production acceptance](agile/user-stories/US-MS-08.md), including Snap/MySQL upgrade and backup/restore, proxy and logging checks, and deployment-specific load and recovery tests.
-- **Current work:** The Settings page is at design review. The version footer was verified in the local preview. The combined build and deployment are deferred until Settings is ready.
+- **Current work:** Settings is implemented in the 0.12.0 candidate and verified in the local preview. The version footer was verified in the local preview. The combined local package is built. Production deployment is pending.
 
-## Settings design review — 2026-11-25
+## Settings 0.12.0 — 2026-12-03
 
-[Settings page design](design/settings.md) records the supplied GitLab reference patterns, an always-visible Preferences section with a language dropdown, collapsible Material 3 sections and planned acceptance cases. The design inventories existing server policies and proposed account preferences. The page is awaiting design review before implementation.
+Implemented Preferences, Object display and administrator token policy. Nextcloud configuration stores account preferences and the administrator policy. New secret lengths are 16–64 characters, default 32. The local candidate passed the installed HTTP suites and desktop/compact Settings browser flows. See [feature test cases](software/09-feature-test-cases.md) for observed results and remaining gates. Production acceptance from earlier sprints remains open.
 
 ## Drawer bucket section (0.11.1) — 2026-11-25
 

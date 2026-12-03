@@ -80,3 +80,15 @@ Workspace navigation spacing: measure from the bottom of Objects to the top of A
 Workspace-to-Buckets spacing: measure from the bottom of the workspace navigation to the top edge of the Buckets panel. After rebuilding with `npm run build`, the signed-in Nextcloud 35.0.3 preview measured 8 px at 1077 and 390 px. The same geometry is covered in `tests/frontend/browser.mjs`.
 
 Version footer: in the signed-in Nextcloud 35.0.3 preview, inspect the footer and Buckets panel at 1077 and 390 px. Chromium verified identical background colors and horizontal edges, a 0 px gap and full coverage to the drawer bottom at both widths. The preview CSS was updated directly.
+
+
+## Account preferences and token policy (0.12.0)
+
+| Case | Expected result | Observed |
+| --- | --- | --- |
+| Account settings read and write | English and 25-object defaults, isolated persistence, owned starting bucket, CSRF on writes, invalid size rejected | Passed in `tests/settings_http.py` on local Nextcloud 35.0.3 / PHP 8.4.28 / SQLite |
+| Administrator token policy | Ordinary account denied, invalid lengths and suggested lifetime rejected, new issuance and rotation use the configured length, old credentials still authorize | Passed in the same HTTP suite. The 43-character legacy verifier case also passed in `tests/tokens.php` |
+| Expanded object batches | 50 and 100 return complete pages without duplicates, 101 is rejected, legacy listing remains compatible | Passed in `tests/paging.php` with actual SQLite queries. Installed paging regression passed separately |
+| Settings UI | Preferences always visible, English/Thai dropdown persists on reload, Space expands Object display, size and thumbnail preference save, administrator policy saves | Passed in Chromium against the installed local 0.12.0 preview at 1200 and 390 px. Desktop and Thai compact screenshots inspected |
+
+Installed HTTP acceptance passed 22 Settings, 30 pagination and 60 path-delivery checks. Run `MEDIASTORAGE_TEST_DISPOSABLE=yes python3 tests/nextcloud_compatibility.py --source /snap/nextcloud/current/htdocs --archive dist/mediastorage-0.12.0.tar.gz --php 'sh scripts/php-snap.sh' --suite settings_http --suite paging_http --suite path_media_http`. The built frontend passed 462 Chromium fixture checks (1,043 CSRF-backed requests). Frontend unit tests passed (six files); token (79), pagination (34), package (69) and release (4) checks passed. Physical mobile, full Thai copy review, and production compatibility and acceptance remain pending.
