@@ -86,4 +86,4 @@ Keep prepared choices and completed entry mapping locked after writes begin; Ret
 
 ## Settings storage (0.12.0)
 
-Settings use Nextcloud configuration. The per-user Media Storage `preferences` value stores language, starting bucket, page size, default sort and thumbnail preference. The app-level `token_policy` value stores issuance policy. Existing token rows continue to store the secret verifier. Settings require no Media Storage database migration.
+Settings use Nextcloud configuration. The per-user Media Storage `preferences` value stores language, accent palette, starting bucket, page size, default sort and thumbnail preference. The app-level `token_policy` value stores issuance policy. Existing token rows continue to store the secret verifier. Settings require no Media Storage database migration.

@@ -18,12 +18,12 @@ try:
     first, csrf = login(*users[0])
     second, second_csrf = login(*users[1])
     status, initial = api(first, csrf, 'GET', path)
-    check(status == 200 and initial['token_policy'] is None and initial['preferences']['language'] == 'en', 'Account defaults and admin policy visibility')
+    check(status == 200 and initial['token_policy'] is None and initial['preferences']['language'] == 'en' and initial['preferences']['accent_palette'] == 'green', 'Account defaults and admin policy visibility')
     status, bucket = api(first, csrf, 'POST', '/api/v1/buckets', {'name': 'Settings test bucket'})
     check(status == 201, 'Create owned starting bucket')
-    preferences = {'language': 'th', 'starting_bucket': bucket['id']}
+    preferences = {'language': 'th', 'starting_bucket': bucket['id'], 'accent_palette': 'purple'}
     status, saved = api(first, csrf, 'PUT', path, {'preferences': preferences})
-    check(status == 200 and saved['preferences']['starting_bucket'] == bucket['id'], 'Save language and owned bucket')
+    check(status == 200 and saved['preferences']['starting_bucket'] == bucket['id'] and saved['preferences']['accent_palette'] == 'purple', 'Save language, palette and owned bucket')
     display = {'page_size': 50, 'default_sort': 'type', 'show_thumbnails': False}
     check(api(first, csrf, 'PUT', path, {'preferences': display}) == (200, {'preferences': preferences | display}), 'Display save preserves personal preferences')
     again, again_csrf = login(*users[0])
@@ -31,6 +31,7 @@ try:
     check(api(second, second_csrf, 'GET', path)[1]['preferences'] == initial['preferences'], 'Settings are isolated by account')
     check(api(second, second_csrf, 'PUT', path, {'preferences': {'starting_bucket': bucket['id']}})[0] == 404, 'Foreign starting bucket is rejected')
     check(api(first, csrf, 'PUT', path, {'preferences': {'page_size': 51}})[0] == 400, 'Unsupported page size is rejected')
+    check(api(first, csrf, 'PUT', path, {'preferences': {'accent_palette': 'unsupported'}})[0] == 400, 'Unsupported accent palette is rejected')
     check(api(first, 'invalid', 'PUT', path, {'preferences': {'language': 'en'}})[0] in (403, 412), 'Preference writes require CSRF')
     new_policy = {'secret_length': 16, 'max_lifetime_seconds': 86400, 'suggested_lifetime_seconds': 3600}
     check(api(first, csrf, 'PUT', path + '/token-policy', {'policy': new_policy})[0] == 403, 'Non-admin cannot update token policy')

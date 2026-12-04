@@ -11,6 +11,7 @@ The supplied GitLab **Preferences** capture presents groups such as **Language a
 Add **Settings** to the workspace navigation below **API tokens**. Reuse the plugin content pane and responsive drawer. Use one column on desktop and compact screens so section titles and controls have a consistent reading order.
 
 1. **Preferences** is always visible at the top. Use a labeled Material outlined select for **Interface language**. The closed field shows the selected language. Opening it reveals **English** and **ไทย**, with each option written in its own language.
+   **Accent color** shows seven paired swatches per account with a responsive grid and a single Material radio selection. Select a swatch to preview it. Save preferences to apply it across sessions.
 2. **Object display** starts collapsed and groups the load size, default sort and list thumbnails.
 3. **API token policy** starts collapsed and groups issuance settings for Nextcloud administrators.
 4. Add **Uploads** and **Delivery protection** under administrator settings when their controls are ready. Keep a single control inline if it stands alone.
@@ -22,6 +23,7 @@ Each collapsible header has a title, a short description or current value, and a
 | Group | Control | Current support |
 | --- | --- | --- |
 | Preferences | Interface language | New account preference and translation catalog. Use an English/Thai dropdown, with English as the proposed initial value. |
+| Preferences | Accent color | Green (default), gray, cyan, purple, blue, yellow or red. Preview immediately and save per account. |
 | Preferences | Starting bucket | Account preference. Open the selected owned bucket when launching Objects without a bookmark. Use Library if the saved bucket is unavailable. |
 | Object display | Objects per load | The explorer supports batches of 25, 50 or 100. The paged session endpoint accepts up to 100 and the default remains 25. Preserve the separate external listing contract. |
 | Object display | Default sort | The explorer already supports Name and Type and preserves the active sort in navigation. A saved default can apply when opening a view without an explicit sort. |
@@ -39,7 +41,7 @@ Before 0.12.0 the token generator used 32 random bytes encoded as 43 Base64URL c
 
 ## Boundaries and additional candidates
 
-The plugin follows Nextcloud's theme. The appearance screenshots remain control references.
+The plugin follows the existing Nextcloud light and dark appearance. The accent preference styles the Media Storage workspace. The paired swatches show the light- and dark-mode accent colors.
 
 Temporary links are currently issued via the session or external API. Object details offers Copy virtual path and rebind actions. Keep `max_access_lifetime` in server configuration for API users. Revisit a temporary-link settings group when the app has an on-screen creation flow.
 

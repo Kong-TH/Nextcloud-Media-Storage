@@ -92,3 +92,22 @@ Version footer: in the signed-in Nextcloud 35.0.3 preview, inspect the footer an
 | Settings UI | Preferences always visible, English/Thai dropdown persists on reload, Space expands Object display, size and thumbnail preference save, administrator policy saves | Passed in Chromium against the installed local 0.12.0 preview at 1200 and 390 px. Desktop and Thai compact screenshots inspected |
 
 Installed HTTP acceptance passed 22 Settings, 30 pagination and 60 path-delivery checks. Run `MEDIASTORAGE_TEST_DISPOSABLE=yes python3 tests/nextcloud_compatibility.py --source /snap/nextcloud/current/htdocs --archive dist/mediastorage-0.12.0.tar.gz --php 'sh scripts/php-snap.sh' --suite settings_http --suite paging_http --suite path_media_http`. The built frontend passed 462 Chromium fixture checks (1,043 CSRF-backed requests). Frontend unit tests passed (six files); token (79), pagination (34), package (69) and release (4) checks passed. Physical mobile, full Thai copy review, and production compatibility and acceptance remain pending.
+
+### Thai localization follow-up (2026-12-04)
+
+- Set the language to Thai in Settings, save, reload and open Objects. Open the upload dialog with no file selected. Expect a Thai dialog name, display-name label and empty-file message.
+- Cancel Upload, select one object and open its removal confirmation. Expect one fully translated message containing the selected count. Cancel without deleting and switch back to English.
+- `npm run build`, `npm test` (six files), and `node tests/frontend/browser.mjs` with local Chromium (464 fixture checks, 1,071 CSRF-backed requests) passed. The disposable Nextcloud 35.0.3 / PHP 8.4.28 / SQLite installation passed all 22 `settings_http` cases using the temporary candidate archive.
+- The new localized dialog checks ran against the HTTP fixture. Full signed-in Thai copy review, physical mobile acceptance, and production verification remain pending. Unmapped server errors can still display English.
+
+### Material Web token policy fields
+
+Open Settings as an administrator. Verify the three policy inputs have visible outlined labels in the dark desktop and 390 px layouts. Enter 15 for secret length and a suggested expiry above the configured maximum, then attempt to save. Both values must be rejected before the policy request. Enter valid values, save and verify the response, then restore the original policy.
+
+The build, six frontend test files and Chromium checks on the signed-in local Nextcloud 35.0.3 preview passed. The preview served the newly built JS/CSS, and the original policy was restored after the test.
+
+### Responsive account accent choice
+
+Open Preferences in a signed-in browser. Select a paired swatch by pointer and move to an adjacent color with an arrow key. Check the plugin preview, leave Settings without saving and check that the saved color returns. Save a different color and reload. Check the selected radio and active color. At 390 px, verify the swatches wrap without horizontal overflow. Switch between light and dark and verify the chosen palette uses its corresponding tone. Compare the Nextcloud header before and after changing the app accent.
+
+Chromium on local Nextcloud 35.0.3 passed those checks at 1200 and 390 px with the current preview assets. The separate installed Settings HTTP suite passed 23 checks, including default green, account isolation, persistence and rejection of an unsupported palette. The frontend build and six unit test files passed. Physical-device and production acceptance remain pending.

@@ -17,7 +17,7 @@ let fixtureRevision=1;let next=1,requestCount=0;const nodeOffsets=[];const rows=
 const appVersion=JSON.parse(await readFile('package.json','utf8')).version
 let fixturePolicy=true,fixtureLifetime=3600,uploadMode='normal'
 const uploads=new Map()
-let preferences={language:'en',starting_bucket:'',page_size:25,default_sort:'name',show_thumbnails:true}
+let preferences={language:'en',accent_palette:'green',starting_bucket:'',page_size:25,default_sort:'name',show_thumbnails:true}
 const buckets=[{id:'root',name:'Library',is_default:true}],tokens=[]
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
@@ -140,6 +140,22 @@ try{
  await send('Page.reload')
  await wait("document.querySelector('#settings-language')?.displayText==='ไทย'")
  check('Settings route and saved language survive reload',await evaluate("location.hash.includes('page=settings') && document.querySelector('#main h1').textContent==='การตั้งค่า'"))
+ await click('#drawer > nav > button:first-child')
+ await wait("document.querySelector('#objects').textContent.includes('Photo.png')")
+ await click('#fab')
+ await click('#fab-menu button:first-child')
+ await wait("document.querySelector('#choose-upload') !== null")
+ check('Thai upload uses translated visible and accessible labels',await evaluate("document.querySelector('#task').getAttribute('aria-label')==='อัปโหลดสื่อ' && document.querySelector('#upload-name').label==='ชื่อที่แสดง' && document.querySelector('#selected-upload').textContent==='ยังไม่ได้เลือกไฟล์'"))
+ await click('#task .upload-actions md-text-button')
+ await wait("!document.querySelector('#task').open")
+ await click('#objects input')
+ await click('#action-remove')
+ await wait("document.querySelector('#task').open")
+ check('Thai removal confirmation keeps the count in one translated message',await evaluate("document.querySelector('#task').textContent.includes('ลบ 1 รายการที่เลือกพร้อมรายการย่อยหรือไม่') && !document.querySelector('#task').textContent.includes('reference(s)')"))
+ await click('#task .dialog-actions md-text-button')
+ await wait("!document.querySelector('#task').open")
+ await click('#open-settings')
+ await wait("document.querySelector('#settings-language')?.displayText==='ไทย'")
  await chooseSelect({evaluate,click,wait,check},'#settings-language','en')
  await click('#settings form md-filled-button')
  await wait("document.querySelector('#media-design').lang==='en'")

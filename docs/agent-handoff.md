@@ -9,6 +9,14 @@ Open work at this checkpoint:
 - **Sprint 05:** [US-MS-08 production acceptance](agile/user-stories/US-MS-08.md), including Snap/MySQL upgrade and backup/restore, proxy and logging checks, and deployment-specific load and recovery tests.
 - **Current work:** Settings is implemented in the 0.12.0 candidate and verified in the local preview. The version footer was verified in the local preview. The combined local package is built. Production deployment is pending.
 
+## Settings accent preference
+
+Preferences provides seven paired Material radio swatches. The first account default uses the existing green, and saving persists the selection to Nextcloud user configuration. Desktop and compact local browser checks passed alongside the 23-case installed Settings HTTP suite.
+
+## Settings localization follow-up — 2026-12-04
+
+Expanded Thai copy for upload, import, reference actions, preview labels and token guidance. The Chromium fixture verifies Thai upload labels and removal confirmation after switching language, and the isolated Nextcloud 35.0.3 installation passed the Settings HTTP suite. A full Thai copy review on a signed-in instance and physical mobile acceptance remain open. See [feature test cases](software/09-feature-test-cases.md).
+
 ## Settings 0.12.0 — 2026-12-03
 
 Implemented Preferences, Object display and administrator token policy. Nextcloud configuration stores account preferences and the administrator policy. New secret lengths are 16–64 characters, default 32. The local candidate passed the installed HTTP suites and desktop/compact Settings browser flows. See [feature test cases](software/09-feature-test-cases.md) for observed results and remaining gates. Production acceptance from earlier sprints remains open.

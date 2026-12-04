@@ -1,8 +1,14 @@
 # Sprint 05 — Release readiness
 
+## Settings accent preference
+
+Preferences provides seven paired Material radio swatches. The first account default uses the existing green, and saving persists the selection to Nextcloud user configuration. Desktop and compact local browser checks passed alongside the 23-case installed Settings HTTP suite.
+
 ## Settings 0.12.0 — 2026-12-03
 
 Implemented Preferences, Object display and administrator token policy. Nextcloud configuration stores account preferences and the administrator policy. New secret lengths are 16–64 characters, default 32. The local candidate passed the installed HTTP suites and desktop/compact Settings browser flows. See [feature test cases](../../software/09-feature-test-cases.md) for observed results and remaining gates. Production acceptance from earlier sprints remains open.
+
+The 2026-12-04 Thai copy follow-up passed 464 Chromium fixture checks and 22 Settings HTTP checks on isolated Nextcloud 35.0.3. See [feature test cases](../../software/09-feature-test-cases.md) for the localization scenarios and pending installed UI review.
 
 ## Drawer bucket section (0.11.1) — 2026-11-25
 

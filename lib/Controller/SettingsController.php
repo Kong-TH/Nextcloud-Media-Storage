@@ -17,8 +17,10 @@ use OCP\IUserSession;
 use OCP\PreConditionNotMetException;
 
 final class SettingsController extends Controller {
+    private const PALETTES = ['green', 'gray', 'cyan', 'purple', 'blue', 'yellow', 'red'];
+
     private const DEFAULTS = [
-        'language' => 'en', 'starting_bucket' => '', 'page_size' => 25,
+        'language' => 'en', 'accent_palette' => 'green', 'starting_bucket' => '', 'page_size' => 25,
         'default_sort' => 'name', 'show_thumbnails' => true,
     ];
 
@@ -66,6 +68,7 @@ final class SettingsController extends Controller {
             $stored = $this->config->getUserValue($owner, 'mediastorage', 'preferences', '');
             $values = array_replace($this->preferences($stored), $preferences);
             if (!$preferences || array_diff_key($preferences, self::DEFAULTS)
+                || !in_array($values['accent_palette'], self::PALETTES, true)
                 || !in_array($values['language'], ['en', 'th'], true)
                 || !in_array($values['default_sort'], ['name', 'type'], true)
                 || !in_array($values['page_size'], [25, 50, 100], true)

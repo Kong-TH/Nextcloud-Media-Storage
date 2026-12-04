@@ -16,6 +16,7 @@ import '@material/web/menu/menu-item.js'
 import '@material/web/select/outlined-select.js'
 import '@material/web/select/select-option.js'
 import '@material/web/switch/switch.js'
+import '@material/web/radio/radio.js'
 import App from './App.vue'
 import './style.css'
 createApp(App,{version:document.getElementById('mediastorage-root').dataset.version??''}).mount('#mediastorage-root')

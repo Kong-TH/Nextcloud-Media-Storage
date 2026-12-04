@@ -14,8 +14,8 @@ const tr = inject('translate', value => value)
 <template>
 <span class="media-preview" :class="{'large-preview':large}">
 <template v-if="node.binding_status==='available' && !failed">
-<video v-if="large && video" :key="source" :src="source" controls preload="metadata" :aria-label="'Video preview: '+node.name" @loadedmetadata="loaded=true" @error="failed=true" />
-<img v-else :key="source" :src="source" :loading="large?'eager':'lazy'" decoding="async" :alt="large?'Preview of '+node.name:''" @load="loaded=true" @error="failed=true">
+<video v-if="large && video" :key="source" :src="source" controls preload="metadata" :aria-label="tr('Video preview: {name}',{name:node.name})" @loadedmetadata="loaded=true" @error="failed=true" />
+<img v-else :key="source" :src="source" :loading="large?'eager':'lazy'" decoding="async" :alt="large?tr('Preview of {name}',{name:node.name}):''" @load="loaded=true" @error="failed=true">
 <span v-if="large && !loaded" class="preview-status" role="status">{{tr("Loading preview…")}}</span>
 </template>
 <template v-else><Icon :name="node.binding?.mime_type?.startsWith('video/')?'movie':'image'" /><span v-if="large" class="preview-fallback"><span>{{tr("Preview unavailable.")}}</span><md-text-button v-if="node.binding_status==='available'" type="button" @click="retry">{{tr("Retry preview")}}</md-text-button></span></template>
