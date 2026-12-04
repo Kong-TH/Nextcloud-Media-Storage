@@ -533,14 +533,14 @@
 }
 #media-design .settings-palettes {min-inline-size:0;margin:0;padding:0;border:0;}
 #media-design .settings-palettes legend {padding:0;margin-block-end:8px;font-weight:600;}
-#media-design .palette-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;}
+#media-design .palette-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;}
 #media-design .palette-option {position:relative;}
-#media-design .palette-option md-radio {position:absolute;inset-inline-start:4px;inset-block-end:11px;z-index:1;}
+#media-design .palette-option md-radio {position:absolute;inset-inline-start:16px;inset-block-end:17px;z-index:1;}
 #media-design .palette-option label {
-  display:grid;gap:4px;padding:6px;min-height:86px;cursor:pointer;
+  display:grid;grid-template-rows:32px 48px;gap:4px;padding:8px 8px 2px;cursor:pointer;
   border:1px solid var(--outline);border-radius:12px;margin:0;
 }
-#media-design .palette-option label span:last-child {padding-inline-start:36px;align-self:center;font-size:12px;}
+#media-design .palette-option label span:last-child {padding-inline-start:34px;align-self:center;font-size:12px;overflow-wrap:anywhere;}
 #media-design .palette-option.selected label {border-color:var(--primary);background:var(--secondary);}
 #media-design .palette-option:focus-within label {outline:2px solid var(--primary);outline-offset:2px;}
 #media-design .palette-option md-radio:disabled + label {cursor:default;opacity:.55;}

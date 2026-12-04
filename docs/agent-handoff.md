@@ -1,13 +1,13 @@
 ## Remind the owner about open work before starting a new task
 
-Before starting a new feature or expanding scope, check this handoff, the [product backlog](agile/01-product-backlog.md), the sprint notes and current Git status. Tell the owner which earlier tasks are still open and what remains for each. Point out any unfinished implementation or acceptance work that the new task would postpone. If the owner chooses to proceed with the new work, record the deferred items so they stay visible in the next handoff.
+Before starting a new feature or expanding scope, check this handoff, the [product backlog](agile/01-product-backlog.md), the sprint notes and current Git status. Tell the owner which earlier tasks are still open and what remains for each. Point out any unfinished implementation or acceptance work that the new task would postpone. If the owner chooses to proceed with the new work, record the deferred items so they stay visible in the next handoff. When the app version changes, synchronize the app metadata and template, npm package and lockfile, and changelog.
 
 Open work at this checkpoint:
 
 - **Sprints 01–02:** Live shared and external mount coverage, including ambiguous file bindings, and a review of concurrent account deletion, uploads and token issuance.
 - **Sprint 03:** Physical mobile and keyboard acceptance, browser zoom and contrast across UI states.
 - **Sprint 05:** [US-MS-08 production acceptance](agile/user-stories/US-MS-08.md), including Snap/MySQL upgrade and backup/restore, proxy and logging checks, and deployment-specific load and recovery tests.
-- **Current work:** Settings is implemented in the 0.12.0 candidate and verified in the local preview. The version footer was verified in the local preview. The combined local package is built. Production deployment is pending.
+- **Current work:** The Settings candidate is versioned 0.12.3. The version footer was verified in the local preview. The combined local package is built. Production deployment is pending.
 
 ## Settings accent preference
 

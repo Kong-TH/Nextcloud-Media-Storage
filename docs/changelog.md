@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.3 — Settings refinements, 2026-12-04
+
+- Add seven account accent palettes with paired swatches, immediate preview and responsive selection.
+- Use Material outlined number fields for the administrator token policy.
+- Expand Thai translations and improve radio spacing so the full touch target fits each tile.
+- Consolidate the Settings follow-ups under the owner's requested development version.
+
 ## 0.12.0 — Media Storage Settings, 2026-12-03
 
 - Add account preferences for English/Thai, starting bucket, object batch size, default sort and list thumbnails.
