@@ -60,3 +60,11 @@ A JSON response containing `nodes` confirms the listing reached Media Storage. A
 Open **Settings** in Media Storage. **Preferences** selects the app language, starting bucket and accent color. Choose a swatch to preview the color and save to keep it for your account. Open **Object display** for batch size, default sort and thumbnail preferences. Bookmarked locations retain their bucket and sort.
 
 Nextcloud administrators can open **API token policy** to set the secret length and expiry defaults for new tokens. Changes to secret length apply to future issuance and rotation. Existing tokens keep their original secret and expiration.
+
+## Add files to several folders (0.13.0 candidate)
+
+Select the destination virtual folders in the object list, open **Add** in the selection toolbar, and choose **Upload media** or **Add from Nextcloud**. Choose **Current folder** or **Selected folders**. In Selected folders, tick the destinations you want or choose **Select all folders**, then Continue.
+
+An upload stores one original and adds links to that original in the chosen destinations. If some destinations fail, Retry continues the same open task without uploading the confirmed original again. Stop keeps already saved results. Closing/reloading ends the task; it does not remove saved links or originals. The completion notice can open the containing location in Nextcloud Files.
+
+Existing-file imports use the same source selection and folder keep/contents choices for each destination. Review lists every destination tree. A task may create up to 1000 references across all destinations. If a later destination becomes unavailable or conflicts with an existing name, earlier saved references remain. New folder continues to create in the current folder.

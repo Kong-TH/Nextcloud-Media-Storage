@@ -2,6 +2,12 @@
 
 Status: In progress. UI-03 is user-accepted. UI-09 uploads/previews are installed in 0.4.1, including the first-upload correction and success/location notification. Installed acceptance passed 26 upload/preview HTTP checks and 257 cache-enabled actual-Nextcloud browser checks. Broader sprint limits remain documented below. See [agent handoff](../../agent-handoff.md).
 
+## Multi-destination additions — 0.13.0 candidate, 2026-12-15
+
+Resumed preserved branch `feature/multi-folder-0.13`, integrating released dev baseline in `a6c15a7`. Toolbar Upload/Add from Nextcloud can target the current folder or selected virtual folders. Upload stores one original, with stable retry identities for additional links; source import plans retain destination names and independent confirmed maps. Official Material radios and scoped dialog layout preserve the host shell. No schema or endpoint change. Seven model test files, 69 archive checks, PHP import/upload regression and 52 focused / 555 combined browser fixture checks pass, including keyboard, 390 px layout, partial errors and nested target trees. The final exact archive passed 382 HTTP checks on isolated Nextcloud 35.0.4 / PHP 8.4.28 / SQLite, with cleanup. Case inputs and commands are in [the feature report](../../release/0.13.0-multi-destination.md). Installed dialog browser acceptance, real-device/zoom/contrast and the older mount/lifecycle/production gates remain open. No dev/main integration or release of 0.13.0 is included.
+
+The owner approved a local 0.13.0 commit after trying the preview on port 18118 and asked to defer release. The signed-in smoke check confirmed Nextcloud 35.0.4 and Media Storage 0.13.0.
+
 ## Toolbar Add label and order — 2026-12-15
 
 The 0.12.6 toolbar shows the localized Add label alongside other labeled actions and places Add immediately before Remove links. Compact mode uses the same icon-only treatment as the other commands. The English and Thai browser checks passed on installed Nextcloud 35.0.4. See [regression cases](../../software/09-feature-test-cases.md#0126-toolbar-add-label-and-order).

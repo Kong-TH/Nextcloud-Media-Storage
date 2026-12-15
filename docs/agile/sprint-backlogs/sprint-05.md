@@ -1,5 +1,9 @@
 # Sprint 05 — Release readiness
 
+## 0.13.0 candidate continuation — 2026-12-15
+
+The owner requested resuming the separated multi-destination feature. Baseline merge `a6c15a7` preserves released 0.12.6 and the WIP history. [Feature acceptance](../../release/0.13.0-multi-destination.md) records bounded multiple-target upload/import orchestration and local model/browser/HTTP cases. UI fixture acceptance passes 52 focused and 555 combined checks; the final exact archive passes 382 HTTP checks on isolated Nextcloud 35.0.4 / PHP 8.4.28 / SQLite with cleanup. Production Snap/MySQL upgrade/restore, actual proxy/logging/load/recovery and older manual UI/mount/lifecycle gates remain deferred. This candidate is not a published release or production deployment.
+
 ## GitHub Release 0.12.6 — 2026-12-15
 
 The owner reported completing the release. GitHub confirms [v0.12.6](https://github.com/Kong-TH/Nextcloud-Media-Storage/releases/tag/v0.12.6) is published, with archive and checksum assets, targeting `fce7db5`. The archive digest matches the local package. App Store publication and production installation have not been independently verified. Existing production and manual acceptance gates remain open.

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {chooseSelect,selectPopupChecks,tokenSelectChecks,selectEllipsisChecks} from './select-checks.mjs'
 import {multiPickerChecks} from './picker-multi-checks.mjs'
 import {folderReviewChecks} from './folder-review-checks.mjs'
+import {destinationChecks} from './destination-checks.mjs'
 import {detailChecks} from './detail-checks.mjs'
 import {uploadChecks} from './upload-checks.mjs'
 import {bucketChecks} from './bucket-checks.mjs'
@@ -28,6 +29,7 @@ const server=createServer(async(req,res)=>{
   const path=decodeURIComponent(url.pathname).split('/files/fixture/')[1]??''
   let entries=path===''?[{name:'Chosen.png',id:42},{name:'UI-picker',folder:true}]:path==='UI-picker'?[{name:'Deep folder with a very long name for narrow screens',folder:true}]:path==='UI-picker/Deep folder with a very long name for narrow screens'?[{name:'Leaf.png',id:43}]:[]
   if(sourceMode==='multi')entries=path===''?[{name:'A',folder:true,id:101},{name:'B',folder:true,id:102},{name:'one.png',id:103},{name:'two.png',id:104},{name:'bad.pdf',id:105,mime:'application/pdf'}]:path==='A'?[{name:'child.png',id:106},{name:'Sub',folder:true,id:107},{name:'skip.pdf',id:108,mime:'application/pdf'}]:path==='A/Sub'?[{name:'deep.png',id:109}]:[]
+  if(sourceMode==='multiLimit')entries=path===''?Array.from({length:501},(_,i)=>({name:'limit-'+i+'.png',id:1000+i})):[]
   if(sourceMode==='large')entries=path===''?Array.from({length:30},(_,i)=>({name:'large-'+i+'.png',id:200+i})):[]
   if(sourceMode==='conflict')entries=path===''?[{name:'A',folder:true,id:101},{name:'B',folder:true,id:102}]:[{name:'same.png',id:path==='A'?301:302}]
   if(sourceMode==='manyFolders')entries=path===''?Array.from({length:30},(_,i)=>({name:'Folder '+i,folder:true,id:400+i})):[]
@@ -93,7 +95,7 @@ const server=createServer(async(req,res)=>{
  send({...node,virtual_path:'/'+node.name})
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base='http://127.0.0.1:'+server.address().port
-const pages=await(await fetch('http://127.0.0.1:9322/json/list')).json(),ws=new WebSocket(pages.find(p=>p.type==='page'&&!p.url.startsWith('chrome-extension:')).webSocketDebuggerUrl)
+const pages=await(await fetch((process.env.MEDIASTORAGE_DESIGN_CDP_URL??'http://127.0.0.1:9322')+'/json/list')).json(),ws=new WebSocket(pages.find(p=>p.type==='page'&&!p.url.startsWith('chrome-extension:')).webSocketDebuggerUrl)
 await new Promise(r=>ws.addEventListener('open',r,{once:true}));let id=0;const pending=new Map(),errors=[]
 ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result)}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails)})
 const send=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}))})
@@ -124,6 +126,7 @@ async function checkBucketLayout(width) {
 }
 try{
  await send('Runtime.enable');errors.length=0;await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:base});await wait('location.origin==='+JSON.stringify(base));await wait("document.querySelectorAll('#objects li').length===2")
+ if(!process.argv.includes('--destinations-only')){
  const beforePickerNext=next
  if(!process.argv.includes('--selection-only'))await multiPickerChecks({send,evaluate,click,wait,check,pause,setSources:mode=>{sourceMode=mode},setImport:mode=>{importMode=mode},getRows:()=>rows})
  if(!process.argv.includes('--selection-only'))await folderReviewChecks({send,evaluate,click,wait,check,pause,setSources:mode=>{sourceMode=mode},setImport:mode=>{importMode=mode},getRows:()=>rows})
@@ -207,11 +210,11 @@ try{
  await evaluate("document.querySelector('#toolbar-add').focus()")
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32})
  await wait("document.activeElement===document.querySelector('#fab-menu button:first-child')")
- await click('#fab-menu button:first-child');await wait("document.querySelector('#task').open && !!document.querySelector('#choose-upload')")
+ await click('#fab-menu button:first-child');await wait("document.querySelector('#task').open");if(await evaluate("!!document.querySelector('#confirm-add-destinations')"))await click('#confirm-add-destinations');await wait("!!document.querySelector('#choose-upload')")
  check('Toolbar Add launches Upload and ends reference selection',await evaluate("document.querySelector('#selection').hidden && !document.querySelector('#selected-count')"))
  await click('#task .upload-actions md-text-button');await wait("!document.querySelector('#task').open && document.activeElement.id==='fab'")
  await click('#objects input');await click('#toolbar-add');await click('#fab-menu button:nth-child(2)')
- await wait("document.querySelector('#task').open && !!document.querySelector('.file-picker button')")
+ await wait("document.querySelector('#task').open");if(await evaluate("!!document.querySelector('#confirm-add-destinations')"))await click('#confirm-add-destinations');await wait("!!document.querySelector('.file-picker button')")
  check('Toolbar Add opens the existing Nextcloud file picker',await evaluate("document.querySelector('#task').getAttribute('aria-label')==='Add from Nextcloud'"))
  await click('#task .dialog-actions md-text-button');await wait("!document.querySelector('#task').open")
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});await click('#open-drawer')
@@ -373,6 +376,7 @@ try{
  await click('#bucket-bulk-move');await wait("document.querySelector('#count').textContent==='25 of 30 objects'");await scope('all');await click('#action-move');await wait("document.querySelector('#task').open&&!document.querySelector('#task md-filled-button').disabled")
  await selectPopupChecks({send,evaluate,click,wait,check,pause},'#move-destination',{shot:'move-select'});await chooseSelect({evaluate,click,wait,check},'#move-destination','bulk-target');await click('#task md-filled-button');await wait("!document.querySelector('#task').open")
  check('Move affects all 30 selected objects, including five unloaded',rows.filter(n=>n.parent_id==='bulk-target').length===30&&rows.filter(n=>n.parent_id==='bulk-move').length===0)
+ await wait("!document.querySelector('#bucket-bulk-target')?.disabled && document.querySelector('#objects').getAttribute('aria-busy')==='false'")
  await click('#bucket-bulk-target');await wait("document.querySelector('#count').textContent==='25 of 30 objects'");await scope('all');await evaluate("document.querySelector('#main-scroll').scrollTop=100000");await wait("document.querySelectorAll('#objects li').length===30")
  await evaluate("[...document.querySelectorAll('#objects input')].slice(0,29).forEach(e=>e.click())");await wait("document.querySelector('#selected-count').textContent==='1 selected'")
  await chooseSelect({evaluate,click,wait,check},'#object-sort','type');await wait("document.querySelector('#count').textContent==='25 of 30 objects'")
@@ -411,5 +415,8 @@ try{
  }
  }
  check('No runtime exceptions',errors.length===0)
+ }
+ await destinationChecks({send,evaluate,click,wait,check,pause,setSources:mode=>{sourceMode=mode},setImport:mode=>{importMode=mode},setUpload:mode=>{uploadMode=mode},getRows:()=>rows,getUploadCount:()=>uploads.size})
+ check('No runtime errors after destination tasks',errors.length===0)
  console.log(`${checks.length} built-frontend HTTP fixture checks passed (${requestCount} CSRF-backed requests). This is not live Nextcloud evidence.`)
 }catch(e){console.error(e.stack);console.error(await evaluate("JSON.stringify({task:document.querySelector('#task')?.open,fabHidden:document.querySelector('#fab-area')?.hidden,menuHidden:document.querySelector('#fab-menu')?.hidden,page:location.hash,objects:document.querySelector('#objects')?.textContent,buttons:[...document.querySelectorAll('#objects md-icon-button')].map(e=>({label:e.getAttribute('aria-label'),disabled:e.disabled,rect:e.getBoundingClientRect().toJSON()})),dialog:document.querySelector('#task')?.textContent.slice(0,100)})"));console.error('Runtime errors:',JSON.stringify(errors));process.exitCode=1}finally{ws.close();server.closeAllConnections();server.close()}

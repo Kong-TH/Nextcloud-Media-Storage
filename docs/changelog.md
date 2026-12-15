@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 — Multi-destination additions, unreleased
+
+- Choose the current folder or a subset of selected virtual folders for toolbar Upload and Add from Nextcloud.
+- Upload the physical original once and add independently retryable references to additional destinations, with partial progress and Stop/Close feedback.
+- Apply source import choices across all destinations with aggregate counts, destination previews and separate retry identities.
+- Keep the existing per-account storage and server authorization boundaries; no new schema or API endpoint.
+- Minor version for new backward-compatible destination selection functionality. See [validation](release/0.13.0-multi-destination.md).
+
 ## 0.12.6 — Toolbar Add label and order, 2026-12-15
 
 - Show the localized Add label in the labeled toolbar and position Add just before Remove links.

@@ -556,3 +556,11 @@
 #media-design .palette-option:focus-within label {outline:2px solid var(--primary);outline-offset:2px;}
 #media-design .palette-option md-radio:disabled + label {cursor:default;opacity:.55;}
 #media-design .palette-swatches {height:32px;border-radius:6px;background:linear-gradient(90deg,var(--palette-strong) 50%,var(--palette-soft) 50%);}
+
+/* The destination choice reuses the task dialog rather than stacking another modal. */
+#media-design .add-destinations { margin: 0; padding: 0; min-inline-size: 0; }
+#media-design .add-destinations > label { display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 0; }
+#media-design .add-destinations md-radio { flex: 0 0 auto; }
+#media-design .add-destination-list { max-block-size: min(35dvh, 280px); overflow: auto; }
+#media-design .add-destination-list label { display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 0; overflow-wrap: anywhere; }
+#media-design .add-destination-list input { margin: 0; flex: 0 0 auto; }
