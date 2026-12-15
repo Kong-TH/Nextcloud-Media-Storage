@@ -54,3 +54,9 @@ curl -sS -H "Authorization: Bearer $MS_TOKEN" \
 ```
 
 A JSON response containing `nodes` confirms the listing reached Media Storage. An empty array means the listing returned no entries. Next, open a known image using its copied virtual path. If Media Storage returns `Media reference not found`, check the selected bucket and every folder in the path.
+
+## Settings
+
+Open **Settings** in Media Storage. **Preferences** selects the app language, starting bucket and accent color. Choose a swatch to preview the color and save to keep it for your account. Open **Object display** for batch size, default sort and thumbnail preferences. Bookmarked locations retain their bucket and sort.
+
+Nextcloud administrators can open **API token policy** to set the secret length and expiry defaults for new tokens. Changes to secret length apply to future issuance and rotation. Existing tokens keep their original secret and expiration.

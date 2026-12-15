@@ -41,7 +41,7 @@ try:
     check(first['total']==51,'Count excludes nested children')
     check(listing(b,bt,root)[0]==404,'Foreign parent/count denied')
     check(listing(a,at,root,25)[0]==400,'Continuation requires revision')
-    check(listing(a,at,root,limit=26)[0]==400 and listing(a,at,root,sort='invalid')[0]==400,'Page size and sort validated')
+    check(listing(a,at,root,limit=101)[0]==400 and listing(a,at,root,sort='invalid')[0]==400,'Page size and sort validated')
     _,filtered=listing(a,at,root,search='Item 00')
     check(filtered['total']==10 and len(filtered['nodes'])==10,'Current-folder search and count agree')
     png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=')

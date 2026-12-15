@@ -28,10 +28,32 @@ final class ApiTokenService {
         if (!$token || $token['owner_id'] !== $owner) { throw new MediaException('Token not found.', 404); }
         return $token;
     }
-    /** Public creation constraints; share the exact limit with issuance. */
+    public function settingsPolicy(): array {
+        $stored = json_decode($this->config->getAppValue('mediastorage', 'token_policy', '{}'), true);
+        $max = max(60, min(31536000, (int)($stored['max_lifetime_seconds']
+            ?? $this->config->getAppValue('mediastorage', 'max_token_lifetime', '31536000'))));
+        return [
+            'max_lifetime_seconds' => $max,
+            'suggested_lifetime_seconds' => max(60, min($max, (int)($stored['suggested_lifetime_seconds'] ?? 604800))),
+            'secret_length' => max(16, min(64, (int)($stored['secret_length'] ?? 32))),
+        ];
+    }
+    public function saveSettingsPolicy(array $policy): array {
+        $maximum = $policy['max_lifetime_seconds'] ?? null;
+        $suggested = $policy['suggested_lifetime_seconds'] ?? null;
+        $length = $policy['secret_length'] ?? null;
+        if (count($policy) !== 3 || !is_int($maximum) || $maximum < 60 || $maximum > 31536000
+            || !is_int($suggested) || $suggested < 60 || $suggested > $maximum
+            || !is_int($length) || $length < 16 || $length > 64) {
+            throw new MediaException('Invalid token policy.');
+        }
+        $this->config->setAppValue('mediastorage', 'token_policy', json_encode($policy, JSON_THROW_ON_ERROR));
+        return $this->settingsPolicy();
+    }
     public function policy(): array {
-        return ['server_time' => time(), 'max_lifetime_seconds' => max(60, min(31536000,
-            (int)$this->config->getAppValue('mediastorage', 'max_token_lifetime', '31536000')))];
+        $policy = $this->settingsPolicy();
+        unset($policy['secret_length']);
+        return ['server_time' => time()] + $policy;
     }
     public function issue(string $owner, string $name, array $scopes, int $expiresAt, ?string $folderId = null): array {
         if (trim($name) === '' || trim($name) !== $name || strlen($name) > 100 || preg_match('//u', $name) !== 1 || preg_match('/[\x00-\x1f\x7f]/', $name)) {
@@ -41,19 +63,22 @@ final class ApiTokenService {
             throw new MediaException('Invalid token scopes.');
         }
         foreach ($scopes as $scope) { if (!is_string($scope) || !in_array($scope, self::SCOPES, true)) { throw new MediaException('Invalid token scopes.'); } }
-        $policy = $this->policy();
-        if ($expiresAt <= $policy['server_time'] || $expiresAt > $policy['server_time'] + $policy['max_lifetime_seconds']) { throw new MediaException('Token expiration exceeds allowed lifetime.'); }
+        $policy = $this->settingsPolicy();
+        $now = time();
+        if ($expiresAt <= $now || $expiresAt > $now + $policy['max_lifetime_seconds']) { throw new MediaException('Token expiration exceeds allowed lifetime.'); }
         if ($folderId !== null && in_array('token:manage', $scopes, true)) {
             throw new MediaException('Token management requires an owner-wide token.');
         }
-        return $this->locked($owner, function () use ($owner, $name, $scopes, $expiresAt, $folderId) {
+        return $this->locked($owner, function () use ($owner, $name, $scopes, $expiresAt, $folderId, $policy) {
             if ($folderId !== null) {
                 $boundary = $this->nodes->get($owner, $folderId);
                 if (!in_array($boundary['node_type'], ['root', 'bucket'], true)) {
                     throw new MediaException('Choose a bucket for the token access boundary.', 409);
                 }
             }
-            $id = bin2hex(random_bytes(16)); $secret = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+            $id = bin2hex(random_bytes(16));
+            $length = $policy['secret_length'];
+            $secret = substr(strtr(base64_encode(random_bytes(intdiv($length * 3 + 3, 4))), '+/', '-_'), 0, $length);
             $row = ['id' => $id, 'owner_id' => $owner, 'name' => $name, 'token_hash' => hash('sha256', $secret),
                 'scopes' => json_encode(array_values($scopes), JSON_THROW_ON_ERROR), 'folder_id' => $folderId,
                 'expires_at' => $expiresAt, 'revoked_at' => null, 'created_at' => time(), 'last_used_at' => null];
@@ -88,7 +113,7 @@ final class ApiTokenService {
         });
     }
     public function authenticate(string $header): array {
-        if (!preg_match('/^Bearer ms_([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/D', $header, $match)) { throw new MediaException('Invalid API credentials.', 401); }
+        if (!preg_match('/^Bearer ms_([a-f0-9]{32})\.([A-Za-z0-9_-]{16,64})$/D', $header, $match)) { throw new MediaException('Invalid API credentials.', 401); }
         $row = $this->tokens->find($match[1]);
         $expected = $row['token_hash'] ?? str_repeat('0', 64);
         if (!hash_equals($expected, hash('sha256', $match[2])) || !$row || $row['revoked_at'] !== null || (int)$row['expires_at'] <= time()) {

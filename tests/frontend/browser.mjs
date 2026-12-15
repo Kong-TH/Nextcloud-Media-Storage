@@ -17,6 +17,7 @@ let fixtureRevision=1;let next=1,requestCount=0;const nodeOffsets=[];const rows=
 const appVersion=JSON.parse(await readFile('package.json','utf8')).version
 let fixturePolicy=true,fixtureLifetime=3600,uploadMode='normal'
 const uploads=new Map()
+let preferences={language:'en',accent_palette:'green',starting_bucket:'',page_size:25,default_sort:'name',show_thumbnails:true}
 const buckets=[{id:'root',name:'Library',is_default:true}],tokens=[]
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
@@ -55,6 +56,11 @@ const server=createServer(async(req,res)=>{
   send(record);return
  }
  const body=raw.length?JSON.parse(raw.toString()):{}
+ if(path==='/settings'){
+  if(req.method==='PUT'){preferences={...preferences,...body.preferences};send({preferences})}
+  else send({preferences,token_policy:null})
+  return
+ }
  if(path==='/buckets'){if(req.method==='POST'){if(buckets.some(b=>b.name===body.name)){send({error:'Bucket name already exists.'},409);return}const b={id:'b'+next++,name:body.name,is_default:false};buckets.push(b);send(b,201)}else send({buckets,has_more:false});return}
  if(path.startsWith('/buckets/')){
   const id=path.split('/')[2],index=buckets.findIndex(b=>b.id===id)
@@ -97,6 +103,25 @@ const check=(name,value)=>{assert.ok(value,name);checks.push(name)}
 async function wait(expression){for(let i=0;i<100;i++){if(await evaluate(expression))return;await pause(50)}throw new Error('Timed out: '+expression)}
 async function click(selector,scroll=true){const point=await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el||el.disabled||!el.getClientRects().length)throw new Error('Unavailable target: '+${JSON.stringify(selector)});${scroll?"el.scrollIntoView({block:'nearest'});":''}const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});await pause(60)}
 async function input(value){await evaluate(`(()=>{const input=document.querySelector('#task input:not([type=checkbox])');input.value=${JSON.stringify(value)};input.dispatchEvent(new Event('input',{bubbles:true}))})()`)}
+async function checkBucketLayout(width) {
+ const layout=await evaluate(`(() => {
+   const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+   const drawer=rect('#drawer'), panel=rect('.bucket-section'), header=rect('.bucket-title');
+   const filter=rect('.bucket-section label'), footer=rect('.drawer-footer');
+   const workspace=rect('#drawer > nav .destination'), bucket=rect('.bucket-entry');
+   return {workspaceGap:panel.top-rect('#drawer > nav').bottom,
+     rowStart:bucket.left-workspace.left,rowEnd:bucket.right-workspace.right,
+     left:panel.left-drawer.left,right:drawer.right-panel.right,
+     footerGap:footer.top-panel.bottom,filterGap:filter.top-header.bottom,filterHeight:filter.height,filterStart:filter.left-bucket.left,filterEnd:filter.right-bucket.right};
+ })()`);
+ check('Bucket panel meets drawer edges and reaches footer at '+width,
+   Math.abs(layout.left)<1 && Math.abs(layout.right)<1 && layout.footerGap>=0 && layout.footerGap<=9);
+ check('Bucket panel starts 8px below workspace navigation at '+width, Math.abs(layout.workspaceGap-8)<1);
+ check('Bucket rows align with workspace destinations at '+width,
+   Math.abs(layout.rowStart)<1 && Math.abs(layout.rowEnd)<1);
+ check('Filter stays compact below bucket header at '+width,
+   layout.filterGap>=0 && layout.filterGap<=16 && layout.filterHeight===56 && Math.abs(layout.filterStart)<1 && Math.abs(layout.filterEnd)<1);
+}
 try{
  await send('Runtime.enable');errors.length=0;await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await send('Page.navigate',{url:base});await wait('location.origin==='+JSON.stringify(base));await wait("document.querySelectorAll('#objects li').length===2")
  const beforePickerNext=next
@@ -105,8 +130,56 @@ try{
  next=beforePickerNext
  if(!process.argv.includes('--picker-only')){
  if(!process.argv.includes('--selection-only')){
+ await click('#open-settings')
+ await wait("document.querySelector('#settings-language')?.displayText==='English'")
+ check('Preferences stays visible while Object display starts collapsed',await evaluate("document.querySelector('#settings-preferences').textContent==='Preferences' && !document.querySelector('#settings details').open"))
+ check('Ordinary account cannot see token policy controls',await evaluate("!document.querySelector('#settings-secret-length')"))
+ const startingBucketLabel="document.querySelector('#settings-starting-bucket')?.shadowRoot?.querySelector('#label')?.textContent.trim()"
+ await wait(startingBucketLabel+"==='Default bucket'")
+ await chooseSelect({evaluate,click,wait,check},'#settings-starting-bucket','root')
+ await click('#settings form md-filled-button')
+ await wait("document.querySelector('#settings [role=status]')?.textContent==='Settings saved.'")
+ check('The explicit starting bucket saves its ID',preferences.starting_bucket==='root')
+ await send('Page.reload')
+ await wait(startingBucketLabel+"==='Library'")
+ await selectPopupChecks({send,evaluate,click,wait,check,pause},'#settings-starting-bucket',{shot:'starting-bucket-select'})
+ await chooseSelect({evaluate,click,wait,check},'#settings-starting-bucket','default')
+ check('The closed field shows Default bucket after reset',await evaluate(startingBucketLabel+"==='Default bucket'"))
+ await chooseSelect({evaluate,click,wait,check},'#settings-language','th')
+ await click('#settings form md-filled-button')
+ await wait("document.querySelector('#media-design').lang==='th'")
+ check('Resetting the starting bucket saves an empty preference',preferences.starting_bucket==='')
+ await send('Page.reload')
+ await wait("document.querySelector('#settings-language')?.displayText==='ไทย'")
+ check('The closed field restores the localized default after reload',await evaluate(startingBucketLabel+"==='บักเก็ตหลัก'"))
+ check('Settings route and saved language survive reload',await evaluate("location.hash.includes('page=settings') && document.querySelector('#main h1').textContent==='การตั้งค่า'"))
+ await click('#drawer > nav > button:first-child')
+ await wait("document.querySelector('#objects').textContent.includes('Photo.png')")
+ await click('#fab')
+ await click('#fab-menu button:first-child')
+ await wait("document.querySelector('#choose-upload') !== null")
+ check('Thai upload uses translated visible and accessible labels',await evaluate("document.querySelector('#task').getAttribute('aria-label')==='อัปโหลดสื่อ' && document.querySelector('#upload-name').label==='ชื่อที่แสดง' && document.querySelector('#selected-upload').textContent==='ยังไม่ได้เลือกไฟล์'"))
+ await click('#task .upload-actions md-text-button')
+ await wait("!document.querySelector('#task').open")
+ await click('#objects input')
+ await wait("document.querySelector('#toolbar-add .action-label')?.textContent==='เพิ่ม'")
+ check('Thai toolbar shows the localized Add label',await evaluate("document.querySelector('#toolbar-add').getAttribute('aria-label')==='เพิ่ม'"))
+ await click('#action-remove')
+ await wait("document.querySelector('#task').open")
+ check('Thai removal confirmation keeps the count in one translated message',await evaluate("document.querySelector('#task').textContent.includes('ลบ 1 รายการที่เลือกพร้อมรายการย่อยหรือไม่') && !document.querySelector('#task').textContent.includes('reference(s)')"))
+ await click('#task .dialog-actions md-text-button')
+ await wait("!document.querySelector('#task').open")
+ await click('#open-settings')
+ await wait("document.querySelector('#settings-language')?.displayText==='ไทย'")
+ await chooseSelect({evaluate,click,wait,check},'#settings-language','en')
+ await click('#settings form md-filled-button')
+ await wait("document.querySelector('#media-design').lang==='en'")
+ await click('#drawer > nav > button:first-child')
+ await wait("document.querySelector('#objects').textContent.includes('Photo.png')")
  check('Real Vue mount renders server rows',await evaluate("document.querySelector('#objects').textContent.includes('Photo.png')"))
  check('Drawer footer shows supplied version only',await evaluate("document.querySelector('.drawer-footer').textContent.trim()=== "+JSON.stringify('v'+appVersion)+"&&!document.querySelector('#media-design').textContent.includes('Your media, organized.')&&!document.querySelector('#media-design').textContent.includes('Files stay in Nextcloud.')"))
+ await checkBucketLayout(1440)
+ await writeFile('/tmp/mediastorage-bucket-section-1440.png',Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'))
  await buttonSpacingChecks({evaluate,check})
  check('Material primitive registered',await evaluate("!!customElements.get('md-filled-button')"))
  await detailChecks({send,evaluate,click,wait,check,pause});await materialChecks({send,evaluate,check,pause})
@@ -118,16 +191,49 @@ try{
   check('Selection hides FAB '+width,await evaluate("document.querySelector('#fab-area').hidden&&!document.querySelector('#selection').hidden"))
   check('Toolbar fits '+width,await evaluate("document.querySelector('#reference-toolbar').scrollWidth<=document.querySelector('#reference-toolbar').clientWidth"))
   await toolbarChecks({send,evaluate,check,pause},width)
+  await click('#toolbar-add')
+  await wait("document.querySelector('#toolbar-add').getAttribute('aria-expanded')==='true'")
+  check('Toolbar Add opens the shared menu inside the pane '+width,await evaluate("(()=>{const menu=document.querySelector('#fab-menu'),r=menu.getBoundingClientRect(),pane=document.querySelector('#main').getBoundingClientRect();return !menu.hidden&&r.left>=pane.left&&r.right<=pane.right&&menu.querySelectorAll('[role=menuitem]').length===3&&document.querySelector('#fab-area').hidden})()"))
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27})
+  await wait("document.querySelector('#fab-menu').hidden")
+  check('Escaping toolbar Add preserves the selection and restores focus '+width,await evaluate("document.querySelector('#selected-count').textContent==='1 selected'&&document.activeElement.id==='toolbar-add'"))
   await click('#cancel-selection');await click('#fab');await pause(50)
   check('FAB menu contained '+width,await evaluate("(()=>{const m=document.querySelector('#fab-menu').getBoundingClientRect();return m.left>=8&&m.right<=innerWidth-8&&Math.abs(m.right-document.querySelector('#fab').getBoundingClientRect().right)<1})()"));await click('#fab')
   check('Material FAB preserves pane inset '+width,await evaluate("(()=>{const p=document.querySelector('#main').getBoundingClientRect(),f=document.querySelector('#fab').getBoundingClientRect(),w=document.querySelector('#media-design').clientWidth;return Math.abs(p.right-f.right-(w>=840?29:24))<1})()"))
  }
+ await click('#objects input')
+ await wait("document.querySelector('#toolbar-add').getBoundingClientRect().width>=48")
+ await pause(220)
+ await evaluate("document.querySelector('#toolbar-add').focus()")
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32})
+ await wait("document.activeElement===document.querySelector('#fab-menu button:first-child')")
+ await click('#fab-menu button:first-child');await wait("document.querySelector('#task').open && !!document.querySelector('#choose-upload')")
+ check('Toolbar Add launches Upload and ends reference selection',await evaluate("document.querySelector('#selection').hidden && !document.querySelector('#selected-count')"))
+ await click('#task .upload-actions md-text-button');await wait("!document.querySelector('#task').open && document.activeElement.id==='fab'")
+ await click('#objects input');await click('#toolbar-add');await click('#fab-menu button:nth-child(2)')
+ await wait("document.querySelector('#task').open && !!document.querySelector('.file-picker button')")
+ check('Toolbar Add opens the existing Nextcloud file picker',await evaluate("document.querySelector('#task').getAttribute('aria-label')==='Add from Nextcloud'"))
+ await click('#task .dialog-actions md-text-button');await wait("!document.querySelector('#task').open")
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});await click('#open-drawer')
  check('Compact drawer has real modal semantics',await evaluate("document.querySelector('#drawer').getAttribute('aria-modal')==='true'&&document.querySelector('#main').inert"))
+ await checkBucketLayout(390)
+ await writeFile('/tmp/mediastorage-bucket-section-390.png',Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'))
+ const bucketFilter = '.bucket-section input[type=search]'
+ await evaluate(`(() => {const input=document.querySelector('${bucketFilter}');input.focus();input.value='no such bucket';input.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+ await wait("document.querySelector('.bucket-section').textContent.includes('No matching buckets')")
+ check('Filtering buckets leaves workspace destinations visible',await evaluate("document.querySelectorAll('#drawer > nav .destination').length===3 && document.querySelector('.bucket-section #add-bucket').getBoundingClientRect().width>0"))
+ await evaluate(`(() => {const input=document.querySelector('${bucketFilter}');input.value='';input.dispatchEvent(new Event('input',{bubbles:true}))})()`)
+ await wait("document.querySelector('.bucket-section #bucket-root')")
  await click('#add-bucket');await wait("document.querySelector('#task').open");await input('Brand');await click('#task md-filled-button');await wait("!document.querySelector('#task').open&&document.querySelector('h1').textContent==='Brand'")
- check('Bucket creation uses HTTP and selects empty namespace',rows.every(n=>n.parent_id!=='b1'))
+ const brandId=buckets.find(b=>b.name==='Brand')?.id
+ check('Bucket creation uses HTTP and selects empty namespace',brandId&&rows.every(n=>n.parent_id!==brandId))
  await click('#fab');await click('#fab-menu button:last-child');await wait("document.querySelector('#task').open");await input('New folder');await click('#task md-filled-button');await wait("document.querySelector('#objects').textContent.includes('New folder')")
- check('New folder persisted through API',rows.some(n=>n.name==='New folder'&&n.parent_id==='b1'))
+ await click('#objects input[aria-label="Select New folder"]');await click('#toolbar-add');await click('#fab-menu button:last-child')
+ await wait("document.querySelector('#task').open");await input('From toolbar');await click('#task md-filled-button');await wait("document.querySelector('#objects').textContent.includes('From toolbar')")
+ check('Toolbar creates a new folder in the current bucket',rows.some(n=>n.name==='From toolbar'&&n.parent_id===brandId))
+ await click('#objects input[aria-label="Select From toolbar"]');await click('#more-actions');await click('#toolbar-menu button:last-child')
+ await wait("document.querySelector('#task').open");await click('#task md-filled-button');await wait("!document.querySelector('#task').open&&!document.querySelector('#objects').textContent.includes('From toolbar')")
+ check('New folder persisted through API',rows.some(n=>n.name==='New folder'&&n.parent_id===brandId))
  await click('#fab');await click('#fab-menu button[data-tip="Reference an existing Nextcloud file"]');await wait("document.querySelector('.file-picker button')!==null");await pickerChecks({send,evaluate,check,pause,click,wait},'Chosen.png');await click('#task md-filled-button');await wait("document.querySelector('#objects').textContent.includes('Chosen.png')")
  check('DAV picker binds selected file ID',rows.some(n=>n.binding?.nextcloud_file_id===42))
  await evaluate("[...document.querySelectorAll('#objects input')].find(x=>x.getAttribute('aria-label')==='Select Chosen.png').click()");await click('#action-rename');await input('Alias.png');await click('#task md-filled-button');await wait("document.querySelector('#objects').textContent.includes('Alias.png')")
@@ -147,7 +253,7 @@ try{
   {id:'revoked',name:'Retired automation',expires_at:now-100,status:'revoked',revoked_at:now-200,scopes:['media:read']},
   {id:'expired',name:'Old image reader',expires_at:now-100,status:'expired',scopes:['media:read']}
  ])
- await evaluate("document.querySelector('#drawer nav button:last-child').click()")
+ await evaluate("document.querySelector('#drawer > nav button:nth-child(2)').click()")
  await wait("document.querySelectorAll('.token-row').length===5")
  check('Dashboard status counts distinguish revoked, expired and expiring subset',await evaluate("[...document.querySelectorAll('.token-summary strong')].map(e=>e.textContent).join(',')==='3,2,1,1'"))
  await evaluate("document.querySelectorAll('.token-summary')[1].click()")

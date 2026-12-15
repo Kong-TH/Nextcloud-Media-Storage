@@ -39,7 +39,7 @@ final class VirtualFileSystemService {
             'nodes' => $this->store->children($owner, $parent, $search, $limit, $offset), 'limit' => $limit, 'offset' => $offset];
     }
     public function objectPage(string $owner, ?string $parent, string $search, string $sort, int $limit, int $offset, ?int $revision): array {
-        if ($limit < 1 || $limit > 25 || $offset < 0 || strlen($search) > 255 || !in_array($sort, ['name', 'type'], true)
+        if ($limit < 1 || $limit > 100 || $offset < 0 || strlen($search) > 255 || !in_array($sort, ['name', 'type'], true)
             || ($offset > 0 && $revision === null) || ($revision !== null && $revision < 0)) { throw new MediaException('Invalid object page.'); }
         $root = $this->root($owner); $parent ??= $root['id']; $this->folder($owner, $parent);
         $current = (int)$root['lock_version'];

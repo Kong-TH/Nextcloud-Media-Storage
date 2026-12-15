@@ -1,5 +1,31 @@
 # Sprint 05 — Release readiness
 
+## Starting bucket label — 2026-12-15
+
+The 0.12.4 candidate shows “Default bucket” or “บักเก็ตหลัก” in the closed Settings dropdown. The stored default and explicit bucket IDs retain the same format. The installed Settings suite passed 25 HTTP checks, and Chromium verified both labels, save and reload, and compact keyboard dismissal on the exact archive. See [regression cases](../../software/09-feature-test-cases.md#0124-starting-bucket-label).
+
+## Local 0.12.3 acceptance — 2026-12-15
+
+The owner reviewed the Thai UI in the 0.12.3 local preview and confirmed the wording was clear.
+
+The exact 0.12.3 archive passed 395 installed HTTP checks across eight suites on Nextcloud 35.0.4, PHP 8.4.28 and SQLite. Chromium exercised the installed Settings page at 1200 and 390 px, including keyboard selection and Thai persistence. This review found the blank starting-bucket label subsequently corrected in 0.12.4. See [validation and remaining checks](../../software/09-feature-test-cases.md#installed-0123-regression-and-preview). US-MS-08 remains open for production Snap/MySQL upgrade, backup/restore, proxy, load and recovery acceptance.
+
+## Settings accent preference
+
+Preferences provides seven paired Material radio swatches. The first account default uses the existing green, and saving persists the selection to Nextcloud user configuration. Desktop and compact local browser checks passed alongside the 23-case installed Settings HTTP suite.
+
+## Settings 0.12.0 — 2026-12-03
+
+Implemented Preferences, Object display and administrator token policy. Nextcloud configuration stores account preferences and the administrator policy. New secret lengths are 16–64 characters, default 32. The local candidate passed the installed HTTP suites and desktop/compact Settings browser flows. See [feature test cases](../../software/09-feature-test-cases.md) for observed results and remaining gates. Production acceptance from earlier sprints remains open.
+
+The 2026-12-04 Thai copy follow-up passed 464 Chromium fixture checks and 22 Settings HTTP checks on isolated Nextcloud 35.0.3. See [feature test cases](../../software/09-feature-test-cases.md) for the localization scenarios and pending installed UI review.
+
+## Drawer bucket section (0.11.1) — 2026-11-25
+
+The Buckets heading, Add action, filter and bucket list form a separate drawer section. The bucket surface and version footer share one color across the full drawer width. The controls share the workspace navigation inset. The Buckets panel starts 8 px below the workspace menu. The bucket heading has 12 px of bottom padding. Clearing a submitted folder search restores the current listing immediately, as verified with the native clear control on local Nextcloud. The live bucket filter uses the same rounded bar and leading icon as folder search. Typing and clearing were verified in the local Nextcloud preview at both widths. On the signed-in local instance, the bucket rows and workspace destinations had matching left and right edges at both viewport sizes. The built frontend passed 455 Chromium fixture checks. A signed-in local Nextcloud 35.0.3 preview confirmed the panel aligns with both drawer edges at 1077 and 390 px.
+
+The owner approved the drawer changes. Keep the build and deployment for the release that includes the Settings page.
+
 ## Bucket-only token restrictions and complete delivery paths — 2026-11-24
 
 The owner requires token restrictions at the bucket level and delivery paths that keep all virtual folders. Media Storage 0.11.0 restricts new token issuance and rotation to owned bucket roots or account-wide access. The token form offers those choices. Existing folder-bound records retain their original access and require complete bucket-relative paths for media reads and temporary-link issuance. Scoped node listings remain unchanged for these legacy records. No schema migration is required. No production deployment was performed. The 0.11.0 candidate passed 262 HTTP checks on isolated Nextcloud 35.0.3. The standalone Chromium UI fixture passed 445 checks. See [feature test cases](../../software/09-feature-test-cases.md) for coverage and remaining production verification.
