@@ -125,7 +125,10 @@
 #media-design [dir=rtl] .directional,#media-design[dir=rtl] .directional {transform:scaleX(-1);}
 
 /* Creation and contextual actions stay inside the plugin pane. */
-#media-design .fab-area {position:fixed;z-index:10;}
+#media-design .fab-area {position:absolute;inset-inline-end:29px;inset-block-end:max(24px,env(safe-area-inset-bottom));z-index:10;}
+@container plugin (max-width:839px) {
+ #media-design .fab-area {inset-inline-end:24px;}
+}
 #media-design .action-menu {position:fixed;z-index:15;width:max-content;min-width:min(240px,calc(100vw - 16px));background:var(--container);border-radius:12px;padding:8px;box-shadow:0 4px 16px #0003;max-height:calc(100dvh - 100px);overflow:auto;}
 #media-design .action-menu button {display:flex;align-items:center;gap:12px;width:100%;text-align:start;border-radius:8px;font-size:15px;font-weight:500;}
 #media-design .selection {z-index:9;display:flex;align-items:center;gap:8px;max-width:100%;min-height:64px;flex-shrink:0;}
@@ -436,6 +439,14 @@
 #media-design .main-scroll {scroll-padding-block-start:160px;}
 #media-design .detail-top {position:sticky;inset-block-start:-28px;z-index:2;background:var(--low);margin-inline:-28px;padding:12px 28px;min-height:72px;box-sizing:border-box;}
 #media-design .details {scroll-padding-block-start:88px;}
+
+/* Keep filenames readable when object details narrows the list. */
+#media-design .with-detail .main-scroll {container:object-list / inline-size;}
+@container object-list (max-width:550px) {
+ #media-design .column-head,#media-design .object {grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;}
+ #media-design .type,#media-design .binding {display:none;}
+ #media-design .mobile-meta {display:block;}
+}
 
 /* Official Material selection fields share plugin typography and color roles. */
 #media-design md-outlined-select {min-width:0;width:100%;--md-ref-typeface-plain:system-ui,sans-serif;--md-outlined-select-text-field-container-shape:8px;--md-outlined-select-text-field-input-text-size:14px;--md-outlined-select-text-field-input-text-color:var(--on);--md-outlined-select-text-field-label-text-color:var(--muted);--md-outlined-select-text-field-outline-color:var(--outline);--md-outlined-select-text-field-trailing-icon-color:var(--muted);--md-sys-color-surface-container-highest:var(--secondary);}

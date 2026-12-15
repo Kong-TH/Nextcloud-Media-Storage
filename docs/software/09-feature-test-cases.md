@@ -112,4 +112,63 @@ Open Preferences in a signed-in browser. Select a paired swatch by pointer and m
 
 Chromium on local Nextcloud 35.0.3 passed those checks at 1200 and 390 px with the current preview assets. The separate installed Settings HTTP suite passed 23 checks, including default green, account isolation, persistence and rejection of an unsupported palette. The frontend build and six unit test files passed. Physical-device and production acceptance remain pending.
 
+## Installed 0.12.3 regression and preview
+
+On 2026-12-15, the checksum matched the existing `dist/mediastorage-0.12.3.tar.gz`. The harness installed the exact archive on an isolated copy of Nextcloud 35.0.4 with PHP 8.4.28 and SQLite and enabled the app without forcing compatibility.
+
+```sh
+MEDIASTORAGE_TEST_DISPOSABLE=yes python3 tests/nextcloud_compatibility.py \
+  --source /snap/nextcloud/current/htdocs \
+  --archive dist/mediastorage-0.12.3.tar.gz --php 'sh scripts/php-snap.sh' \
+  --port 18120 --suite http_integration --suite upload_http --suite access_http \
+  --suite streaming_http --suite paging_http --suite imports_http \
+  --suite path_media_http --suite settings_http
+```
+
+All 395 HTTP checks passed: integration (130), upload and preview (26), temporary access (76), streaming and policy (31), pagination (30), import (19), path delivery (60) and Settings (23). The harness removed the test instance on exit. `npm test` also passed all 25 reported tests.
+
+For browser acceptance, sign in as a local preview administrator and open Settings. At 1200 px, click Blue, move to Yellow with the right arrow, save and reload. Expect Yellow to remain selected. At 390 px, select Thai, save and reload. Expect the translated Settings heading, a wrapped swatch grid without horizontal overflow and radios inset 16 CSS px from their cards. Open Objects through the drawer, then Add → Upload and check the translated dialog name, display-name label and empty-file message. Chromium passed these cases against a separate installed 0.12.3 preview, and the desktop and compact renders were inspected. The sampled dark Yellow text contrast ratios were 12.97:1 for primary text and 8.90:1 for secondary text on the settings surface. English and Green were restored afterward.
+
+The owner reviewed the Thai UI in the 0.12.3 local preview and confirmed the wording was clear. Their feedback covers the screens they reviewed.
+
+Observed issue: the closed Starting bucket dropdown shows a blank value when the default bucket is selected. The control should show “Default bucket” or its Thai translation in that state. The full browser zoom and contrast matrix, physical mobile and keyboard, live shared/external mounts, account-lifecycle race review and production Snap/MySQL, proxy, load and recovery acceptance remain open.
+
 Palette spacing follow-up: measure the visible radio and Material touch target against each color tile. Chromium on the signed-in Nextcloud local preview measured a 16 px start inset and a 17 px bottom inset at both 390 and 1200 px. The center of the radio aligned with the label and its 48 × 48 px touch target stayed inside the tile. Swatch selection, arrow-key selection, save and reload also passed.
+
+## 0.12.4 starting-bucket label
+
+Start with an account using the implicit default. Open Settings in English and verify that the closed Starting bucket dropdown shows “Default bucket”. Select Library explicitly, save and reload. Expect the field to show “Library” and the API to save the selected bucket ID. Switch back to Default bucket and change the language to Thai. Save and reload at 390 CSS px. Expect “บักเก็ตหลัก” in the closed field and an empty string in the persisted `starting_bucket` preference. Open the dropdown with Enter and dismiss with Escape. Expect the saved selection to remain visible.
+
+Run `npm run package`, the standalone Chromium suite in [the test guide](../../tests/README.md#standalone-chromium-ui-fixture), and the isolated Nextcloud compatibility harness against `dist/mediastorage-0.12.4.tar.gz` with `--suite settings_http`. The HTTP suite also checks that a foreign bucket ID is rejected and that restoring the default preserves the account's other display and language preferences.
+
+The 0.12.4 build, checksum and 69 archive checks passed. All six frontend test files passed. Chromium 147.0.7727.15 passed 475 browser fixture checks with 1,075 CSRF-backed requests. The Settings HTTP suite passed 25 checks on isolated Nextcloud 35.0.4, PHP 8.4.28 and SQLite. Chromium also passed the English and Thai browser procedure on that exact installed archive, and the 1200 px and 390 px renders were inspected. The harness removed its isolated instance. Physical-device and production acceptance remain open.
+
+## 0.12.4 desktop detail-pane actions
+
+At a plugin width of 1200 CSS px or more, open Object details with no selection. Expect the Add FAB to move with the list's trailing edge and its menu to fit in the list pane. Open Upload, cancel it, and create a test folder. Expect the details panel to stay open and the folder to appear. Close details and verify focus returns to its row button.
+
+Select an object, then open its details. Expect the selection to remain active, the toolbar to use the list's remaining width, and the Add FAB to stay hidden. Rename the inspected reference and verify its displayed name and virtual path update. Remove the link or move the inspected reference outside the folder and verify its detail route clears. Resize below the split-pane breakpoint and to a phone-sized viewport. Expect the details view to replace the list and its controls until the list is visible again.
+
+Run `npm run package`, `npm test`, `python3 tests/package_release.py`, and `node tests/frontend/browser.mjs` with the [Chromium fixture instructions](../../tests/README.md#standalone-chromium-ui-fixture). The browser fixture exercises compact and desktop layout, command availability, and creation/rename/removal while details is open. Installed acceptance uses a separate local instance and disposable references.
+
+Chromium 147.0.7727.15 passed the focused checks on the exact updated 0.12.4 archive installed on isolated Nextcloud 35.0.4 with PHP 8.4.28 and SQLite. At viewport widths of 1230 and 390 CSS px, it verified pane anchoring, the Upload dialog entry, folder creation, toolbar packing, rename with refreshed virtual path, and removal. The narrower split pane kept filename space by showing metadata beneath the name. Desktop and compact renders were inspected. The isolated installation was removed on exit. Moving an inspected item was outside the focused installed run. Physical-device and production acceptance remain open.
+
+The final built-frontend Chromium fixture passed 487 checks with 1,092 CSRF-backed requests, including focus restoration after creation. All six frontend unit test files, 69 archive checks and the package checksum passed.
+
+## 0.12.5 Add in the selection toolbar
+
+Select a reference at desktop, 390 px and 320 px widths. The compact toolbar keeps Add reachable and puts reference commands that do not fit in More reference actions. Open Add and verify the shared menu contains Upload media, Add from Nextcloud and New folder. Dismiss with Escape and verify selection and focus remain. Activate a creation command and verify the task targets the current folder. The reference selection ends when the task starts. With desktop details open, ensure the menu remains inside the object-list pane and the inspected reference stays visible after upload.
+
+Run `npm run package`, `npm test`, `python3 tests/package_release.py` and `node tests/frontend/browser.mjs` using the [Chromium fixture instructions](../../tests/README.md#standalone-chromium-ui-fixture). Installed acceptance uses an isolated Nextcloud account and a disposable PNG.
+
+Chromium 147.0.7727.15 passed the focused procedure on the exact 0.12.5 archive installed on isolated Nextcloud 35.0.4 with PHP 8.4.28 and SQLite. It uploaded a real PNG while details stayed open, opened the Nextcloud picker, created a folder and verified Escape and focus return. The 1230 px and 390 px renders were inspected. All six unit test files and 69 archive checks passed. The separate owner preview was upgraded and verified with its original account and bucket root. Physical-device and production acceptance remain open.
+
+The built-frontend Chromium fixture passed 502 checks with 1,098 CSRF-backed requests, including keyboard activation, selection retention when dismissing the Add menu, and toolbar overflow at 390 and 320 px.
+
+## 0.12.6 toolbar Add label and order
+
+Select an object in the wide toolbar. Expect Add, or “เพิ่ม” in Thai, immediately before Remove links and rendered with the same labeled Material button as the other actions. Resize to compact width and verify Add uses the same icon-only variant as the other commands and retains its accessible name. Open the menu by pointer or keyboard, then dismiss it without invoking a task. Expect the existing menu choices, focus return and the same selected object.
+
+Run `npm run package`, `npm test`, `python3 tests/package_release.py` and `node tests/frontend/browser.mjs` with the [Chromium fixture instructions](../../tests/README.md#standalone-chromium-ui-fixture). The installed check repeats the procedure on an isolated Nextcloud account in English and Thai.
+
+Chromium 147.0.7727.15 verified English and Thai labels and order, menu behavior, compact layout, upload, the Nextcloud picker and folder creation on the exact archive installed in isolated Nextcloud 35.0.4 with PHP 8.4.28 and SQLite. The Thai desktop render was inspected. The built-frontend fixture passed 505 checks with 1,097 CSRF-backed requests, and all six unit test files and 69 archive checks passed. The 0.12.6 preview on port 18118 serves the verified JS and CSS with the original account and bucket root.

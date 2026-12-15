@@ -7,7 +7,31 @@ Open work at this checkpoint:
 - **Sprints 01–02:** Live shared and external mount coverage, including ambiguous file bindings, and a review of concurrent account deletion, uploads and token issuance.
 - **Sprint 03:** Physical mobile and keyboard acceptance, browser zoom and contrast across UI states.
 - **Sprint 05:** [US-MS-08 production acceptance](agile/user-stories/US-MS-08.md), including Snap/MySQL upgrade and backup/restore, proxy and logging checks, and deployment-specific load and recovery tests.
-- **Current work:** The Settings candidate is versioned 0.12.3. The version footer was verified in the local preview. The combined local package is built. Production deployment is pending.
+- **Current work:** The 0.12.6 candidate uses the same Material variant for Add as for the other toolbar actions and places Add before Remove links. The 0.12.5 creation menu and 0.12.4 desktop details and starting-bucket changes remain included. Production deployment is pending.
+
+## Toolbar Add label and order — 2026-12-15
+
+Add is labeled in the wide toolbar and icon-only in the packed toolbar. It appears immediately before Remove links in the command order. The owner preview on port 18118 was upgraded in place to 0.12.6, with the original account and bucket root verified. See [0.12.6 validation](software/09-feature-test-cases.md#0126-toolbar-add-label-and-order).
+
+## Add in the selection toolbar — 2026-12-15
+
+The toolbar reserves an Add button and sends reference commands that do not fit to overflow. Add opens the same menu and task flows as the FAB. Dismissing the menu preserves selection and clipboard, while starting a creation task clears them. See [0.12.5 validation](software/09-feature-test-cases.md#0125-add-in-the-selection-toolbar).
+
+The owner preview on port 18118 was upgraded in place from 0.12.4 to 0.12.5. The existing account and bucket root were verified with the packaged 0.12.5 JS and CSS served by Nextcloud.
+
+## Desktop object-detail actions — 2026-12-15
+
+The Add FAB follows the object pane edge and the selection toolbar uses the available pane width. Compact details still replaces the object pane. The two action surfaces remain mutually exclusive. See [detail-pane action validation](software/09-feature-test-cases.md#0124-desktop-detail-pane-actions).
+
+The owner's local preview on port 18118 was upgraded in place from 0.12.3 to the verified 0.12.4 archive. A signed-in request confirmed the new version, exact served JS/CSS and the existing account's bucket root after the upgrade.
+
+## Starting bucket label — 2026-12-15
+
+Settings uses a dedicated Material select option for the implicit default and saves the existing empty-string preference when selected. Explicit bucket IDs retain their existing behavior. See [0.12.4 validation](software/09-feature-test-cases.md#0124-starting-bucket-label).
+
+## Local 0.12.3 acceptance — 2026-12-15
+
+Validated the checksum and installed the existing 0.12.3 archive on Nextcloud 35.0.4 with PHP 8.4.28 and SQLite. All eight HTTP suites passed. On a separate signed-in preview, Chromium verified palette selection, keyboard navigation, persistence, compact reflow and representative Thai UI strings. The local preview includes Library, Portfolio and a nested sample image. See the [validation report](software/09-feature-test-cases.md#installed-0123-regression-and-preview) for reproduction and the open release gates.
 
 ## Settings accent preference
 
@@ -15,7 +39,7 @@ Preferences provides seven paired Material radio swatches. The first account def
 
 ## Settings localization follow-up — 2026-12-04
 
-Expanded Thai copy for upload, import, reference actions, preview labels and token guidance. The Chromium fixture verifies Thai upload labels and removal confirmation after switching language, and the isolated Nextcloud 35.0.3 installation passed the Settings HTTP suite. A full Thai copy review on a signed-in instance and physical mobile acceptance remain open. See [feature test cases](software/09-feature-test-cases.md).
+Expanded Thai copy for upload, import, reference actions, preview labels and token guidance. The Chromium fixture verifies Thai upload labels and removal confirmation after switching language, and the isolated Nextcloud 35.0.3 installation passed the Settings HTTP suite. The owner subsequently accepted the Thai wording in the 0.12.3 local preview. Physical mobile acceptance remains open. See [feature test cases](software/09-feature-test-cases.md).
 
 ## Settings 0.12.0 — 2026-12-03
 

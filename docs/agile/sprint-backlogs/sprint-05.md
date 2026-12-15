@@ -1,5 +1,15 @@
 # Sprint 05 — Release readiness
 
+## Starting bucket label — 2026-12-15
+
+The 0.12.4 candidate shows “Default bucket” or “บักเก็ตหลัก” in the closed Settings dropdown. The stored default and explicit bucket IDs retain the same format. The installed Settings suite passed 25 HTTP checks, and Chromium verified both labels, save and reload, and compact keyboard dismissal on the exact archive. See [regression cases](../../software/09-feature-test-cases.md#0124-starting-bucket-label).
+
+## Local 0.12.3 acceptance — 2026-12-15
+
+The owner reviewed the Thai UI in the 0.12.3 local preview and confirmed the wording was clear.
+
+The exact 0.12.3 archive passed 395 installed HTTP checks across eight suites on Nextcloud 35.0.4, PHP 8.4.28 and SQLite. Chromium exercised the installed Settings page at 1200 and 390 px, including keyboard selection and Thai persistence. This review found the blank starting-bucket label subsequently corrected in 0.12.4. See [validation and remaining checks](../../software/09-feature-test-cases.md#installed-0123-regression-and-preview). US-MS-08 remains open for production Snap/MySQL upgrade, backup/restore, proxy, load and recovery acceptance.
+
 ## Settings accent preference
 
 Preferences provides seven paired Material radio swatches. The first account default uses the existing green, and saving persists the selection to Nextcloud user configuration. Desktop and compact local browser checks passed alongside the 23-case installed Settings HTTP suite.

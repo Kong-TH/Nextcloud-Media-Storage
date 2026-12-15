@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script setup>
-import {ref, watch} from 'vue'
+import {computed, ref, watch} from 'vue'
 import {api} from '../api.js'
 import Icon from './MaterialIcon.vue'
 import SettingsSelect from './SettingsSelect.vue'
@@ -11,6 +11,13 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'saving', 'retry', 'preview-palette'])
 const preferences = ref(null), policy = ref(null), feedback = ref({}), saving = ref(false)
 const t = (label) => props.translate(label)
+
+// Material select needs a non-empty initial value. The preferences API uses '' for the default bucket.
+const defaultBucketOption = 'default'
+const startingBucketChoice = computed({
+ get: () => preferences.value.starting_bucket || defaultBucketOption,
+ set: (choice) => { preferences.value.starting_bucket = choice === defaultBucketOption ? '' : choice },
+})
 
 watch(() => props.settings, (value, previous) => {
  if (!value) return
@@ -74,7 +81,7 @@ const sizes = [25, 50, 100].map(size => ({value:String(size), label:String(size)
     <header><h2 id="settings-preferences">{{t('Preferences')}}</h2></header>
     <form class="settings-fields" @submit.prevent="save('preferences')">
      <SettingsSelect id="settings-language" v-model="preferences.language" :label="t('Interface language')" :options="languageOptions" :disabled="saving" />
-     <SettingsSelect id="settings-starting-bucket" v-model="preferences.starting_bucket" :label="t('Starting bucket')" :options="[{value:'', label:t('Default bucket')}, ...buckets.map(b => ({value:b.id, label:b.name}))]" :disabled="saving" />
+     <SettingsSelect id="settings-starting-bucket" v-model="startingBucketChoice" :label="t('Starting bucket')" :options="[{value:defaultBucketOption, label:t('Default bucket')}, ...buckets.map(b => ({value:b.id, label:b.name}))]" :disabled="saving" />
      <fieldset class="settings-palettes">
       <legend>{{t('Accent color')}}</legend>
       <div class="palette-grid">

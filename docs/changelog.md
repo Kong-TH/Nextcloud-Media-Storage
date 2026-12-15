@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.12.6 — Toolbar Add label and order, 2026-12-15
+
+- Show the localized Add label in the labeled toolbar and position Add just before Remove links.
+- Patch bump for a toolbar presentation correction.
+
+## 0.12.5 — Add actions in selection toolbar, 2026-12-15
+
+- Open the existing upload, Nextcloud file picker and new-folder actions from the selection toolbar.
+- Keep Add visible as other toolbar commands move into overflow in narrow panes.
+- Patch bump for improving access to existing creation actions.
+
+## 0.12.4 — Starting bucket label and detail-pane actions, 2026-12-15
+
+- Show the localized Default bucket label when Settings uses the account's default.
+- Keep Add and contextual actions in the object pane alongside desktop details, with responsive toolbar packing and refreshed details after rename.
+- Patch bump for interface corrections using existing actions and saved preference values.
+
 ## 0.12.3 — Settings refinements, 2026-12-04
 
 - Add seven account accent palettes with paired swatches, immediate preview and responsive selection.

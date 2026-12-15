@@ -24,7 +24,7 @@ Each collapsible header has a title, a short description or current value, and a
 | --- | --- | --- |
 | Preferences | Interface language | New account preference and translation catalog. Use an English/Thai dropdown, with English as the proposed initial value. |
 | Preferences | Accent color | Green (default), gray, cyan, purple, blue, yellow or red. Preview immediately and save per account. |
-| Preferences | Starting bucket | Account preference. Open the selected owned bucket when launching Objects without a bookmark. Use Library if the saved bucket is unavailable. |
+| Preferences | Starting bucket | Account preference. Open the selected owned bucket when launching Objects without a bookmark. The closed dropdown shows the localized Default bucket label for the implicit default. Use Library if the saved bucket is unavailable. |
 | Object display | Objects per load | The explorer supports batches of 25, 50 or 100. The paged session endpoint accepts up to 100 and the default remains 25. Preserve the separate external listing contract. |
 | Object display | Default sort | The explorer already supports Name and Type and preserves the active sort in navigation. A saved default can apply when opening a view without an explicit sort. |
 | Object display | Show list thumbnails | The explorer already renders thumbnails. A new preference can avoid thumbnail requests in the list and keep previews available in Object details. |
