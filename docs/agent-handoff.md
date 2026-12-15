@@ -7,7 +7,13 @@ Open work at this checkpoint:
 - **Sprints 01–02:** Live shared and external mount coverage, including ambiguous file bindings, and a review of concurrent account deletion, uploads and token issuance.
 - **Sprint 03:** Physical mobile and keyboard acceptance, browser zoom and contrast across UI states.
 - **Sprint 05:** [US-MS-08 production acceptance](agile/user-stories/US-MS-08.md), including Snap/MySQL upgrade and backup/restore, proxy and logging checks, and deployment-specific load and recovery tests.
-- **Current work:** The 0.12.6 candidate uses the same Material variant for Add as for the other toolbar actions and places Add before Remove links. The 0.12.5 creation menu and 0.12.4 desktop details and starting-bucket changes remain included. Production deployment is pending.
+- **Current work:** GitHub Release 0.12.6 is published. The owner reported completing the release; App Store publication and production deployment have not been independently verified.
+
+## Release and next work — 2026-12-15
+
+GitHub Release [v0.12.6](https://github.com/Kong-TH/Nextcloud-Media-Storage/releases/tag/v0.12.6) is published with archive and checksum assets. The archive digest is `2791936d159b63b4d622bc08e0f5309f46222d6698048b1e3b13fbd3362d4ac0`, matching the local package. The release points to `fce7db5` on dev. Local main remains at `cf67a46`; verify the intended integration before changing it.
+
+The unfinished multi-folder destination feature is preserved at `bf8b211` on `feature/multi-folder-0.13`. That branch and dev each have one unique commit after their common ancestor. Integrate the released 0.12.6 baseline into the feature branch before continuing, preserving both changes. The feature is incomplete and needs implementation, retry/error handling, authorization and browser/HTTP test cases before release.
 
 ## Toolbar Add label and order — 2026-12-15
 

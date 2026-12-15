@@ -1,5 +1,9 @@
 # Sprint 05 — Release readiness
 
+## GitHub Release 0.12.6 — 2026-12-15
+
+The owner reported completing the release. GitHub confirms [v0.12.6](https://github.com/Kong-TH/Nextcloud-Media-Storage/releases/tag/v0.12.6) is published, with archive and checksum assets, targeting `fce7db5`. The archive digest matches the local package. App Store publication and production installation have not been independently verified. Existing production and manual acceptance gates remain open.
+
 ## Starting bucket label — 2026-12-15
 
 The 0.12.4 candidate shows “Default bucket” or “บักเก็ตหลัก” in the closed Settings dropdown. The stored default and explicit bucket IDs retain the same format. The installed Settings suite passed 25 HTTP checks, and Chromium verified both labels, save and reload, and compact keyboard dismissal on the exact archive. See [regression cases](../../software/09-feature-test-cases.md#0124-starting-bucket-label).
