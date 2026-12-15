@@ -52,19 +52,25 @@ const detailFields=computed(()=>{
  return fields
 })
 const task=ref(null),draft=ref(''),taskError=ref(''),destinations=ref([]),destination=ref(''),files=ref([]),filePath=ref(''),fileLoading=ref(false),chosen=ref(null),fileError=ref('')
+const destinationChoices=ref([]),checkedDestinations=ref([]),addTargets=ref([]),choosingDestination=ref(false),destinationMode=ref('current')
+const extraUploadParents=computed(()=>addTargets.value.slice(1).map(target=>target.id))
 const sourceSelection=ref([]),importPlan=ref(null),importProgress=ref(null),importReview=ref(false),importModes=ref({}),importWriting=ref(false),importReviewLimit=ref(25)
+const importTargets=ref([])
+const importSavedCount=computed(()=>importTargets.value.reduce((count,target)=>count+target.plan.created.size,0))
+const importTotal=computed(()=>importTargets.value.reduce((count,target)=>count+target.plan.entries.length,0))
 const importRoots=computed(()=>sourceRoots(sourceSelection.value))
 const importFolders=computed(()=>importRoots.value.filter(s=>s.folder))
-const importDestination=computed(()=>[bucket.value?.name,...path.value.map(p=>p.name)].filter(Boolean).join(' / '))
-const importButton=computed(()=>busy.value?(importProgress.value?.stage==='Adding'?'Adding…':'Preparing…'):importWriting.value?'Retry import':importPlan.value?'Add '+importPlan.value.entries.length+' references':importReview.value?'Prepare import':importFolders.value.length?'Review selected':'Add selected')
+const currentFolderLabel=computed(()=>[bucket.value?.name,...path.value.map(p=>p.name)].filter(Boolean).join(' / '))
+const importDestination=computed(()=>addTargets.value.length?addTargets.value.map(target=>target.name).join(' · '):currentFolderLabel.value)
+const importButton=computed(()=>busy.value?(importProgress.value?.stage==='Adding'?'Adding…':'Preparing…'):importWriting.value?'Retry import':importPlan.value?'Add '+importTotal.value+' references':importReview.value?'Prepare import':importFolders.value.length?'Review selected':'Add selected')
 async function importFocus(){await nextTick();document.getElementById('import-review-heading')?.focus()}
-function editImportChoices(){if(busy.value||importWriting.value)return;importPlan.value=null;taskError.value='';importReviewLimit.value=25;importFocus()}
-function backToPicker(){if(busy.value||importWriting.value)return;importReview.value=false;importPlan.value=null;taskError.value='';nextTick(()=>document.getElementById('picker-select-all')?.focus())}
+function editImportChoices(){if(busy.value||importWriting.value)return;importPlan.value=null;importTargets.value=[];taskError.value='';importReviewLimit.value=25;importFocus()}
+function backToPicker(){if(busy.value||importWriting.value)return;importReview.value=false;importPlan.value=null;importTargets.value=[];taskError.value='';nextTick(()=>document.getElementById('picker-select-all')?.focus())}
 function moreImportRows(){importReviewLimit.value=Math.min(importReviewLimit.value+25,Math.max(importFolders.value.length,importPlan.value?.entries.length??0))}
-async function preflightImport(plan,signal){
- await checkImportDestination(plan,destination.value,(scope,pageSignal)=>api('/nodes?'+new URLSearchParams(Object.fromEntries(Object.entries(scope).filter(([,v])=>v!==null))),'GET',undefined,pageSignal),signal)
+async function preflightImport(plan,target,signal){
+ await checkImportDestination(plan,target,(scope,pageSignal)=>api('/nodes?'+new URLSearchParams(Object.fromEntries(Object.entries(scope).filter(([,v])=>v!==null))),'GET',undefined,pageSignal),signal)
 }
-let importAbort,importRequest=''
+let importAbort
 const pickerEligible=computed(()=>files.value.filter(eligibleSource))
 const pickerAll=computed(()=>pickerEligible.value.length>0&&pickerEligible.value.every(f=>sourceSelection.value.some(s=>s.id===f.id)))
 const pickerSingle=computed(()=>sourceSelection.value.length===1&&!sourceSelection.value[0].folder)
@@ -93,15 +99,27 @@ async function importSources(){
    importProgress.value={stage:'Preparing',done:0,total:null}
    const sources=sourceSelection.value.map(f=>({...f,...(pickerSingle.value?{name:draft.value}:{})}))
    const prepared=await prepareImport(sources,davFiles,controller.signal,n=>{importProgress.value={stage:'Preparing',done:n,total:null}},importModes.value)
-   await preflightImport(prepared,controller.signal);importPlan.value=prepared;importReviewLimit.value=25
+   const targets=addTargets.value.length?addTargets.value:[{id:destination.value}]
+   if(prepared.entries.length*targets.length>MAX_SOURCES)throw new Error('Add at most 1000 references across the selected destinations.')
+   for(const target of targets)await preflightImport(prepared,target.id,controller.signal)
+   importTargets.value=targets.map(target=>({id:target.id,requestId:importIdentity(),plan:{...prepared,created:new Map()}}))
+   importPlan.value=prepared;importReviewLimit.value=25
    if(importReview.value){importFocus();return}
   }
   const plan=importPlan.value
-  if(!importWriting.value){await preflightImport(plan,controller.signal);importWriting.value=true}
-  const done=await executeImport(plan,importRequest,destination.value,body=>api('/imports/entries','POST',body),controller.signal,(done,total)=>{importProgress.value={stage:'Adding',done,total}})
+  if(!importWriting.value){
+   for(const target of importTargets.value)await preflightImport(target.plan,target.id,controller.signal)
+   importWriting.value=true
+  }
+  let done=0
+  for(const target of importTargets.value){
+   done+=await executeImport(target.plan,target.requestId,target.id,body=>api('/imports/entries','POST',body),controller.signal,saved=>{
+    importProgress.value={stage:'Adding',done:done+saved,total:importTotal.value}
+   })
+  }
   status.value='Added '+done+' virtual reference(s). '+(plan.skipped.length?plan.skipped.length+' unsupported item(s) skipped. ':'')+(plan.covered?plan.covered+' selected descendant(s) included through their folder. ':'')+(plan.emptyFlattened?plan.emptyFlattened+' folder(s) have no supported contents to add. ':'')+'Original Nextcloud files are unchanged.'
   taskDialog.value.close();await load()
- }catch(e){const done=importPlan.value?.created.size??0;taskError.value=(e.name==='AbortError'?'Stopped.':e.message)+' '+done+' reference(s) confirmed. '+(importPlan.value?(e.status===409?'Close this task and choose a different name or destination. Saved references are kept.':'Retry continues this task without duplicating saved references.'):'No references were created.')}
+ }catch(e){taskError.value=(e.name==='AbortError'?'Stopped.':tr(e.message))+' '+importSavedCount.value+' reference(s) confirmed. '+(importPlan.value?(e.status===409?'Close this task and choose a different name or destination. Saved references are kept.':'Retry continues this task without duplicating saved references.'):'No references were created.')}
  finally{importProgress.value=null;busy.value=false}
 }
 const tokens=ref([]),secret=ref(''),tokenScopes=ref(['media:read']),tokenExpiry=ref(''),tokenBucket=ref('')
@@ -123,16 +141,23 @@ async function copyTokenSecret(){
  finally{copying.value=false}
 }
 const pathStatus=ref(''),manualPath=ref('')
-const overflow=ref([]),iconsOnly=ref(false),fabLabel=ref('Add'),fabStyle=ref({}),tokenLoading=ref(false)
-let overlays,observer,listAbort,detailSerial=0,fileAbort,trigger,packing=false,live=true
+const overflow=ref([]),iconsOnly=ref(false),fabLabel=ref('Add'),tokenLoading=ref(false)
+let overlays,observer,listAbort,detailSerial=0,fileAbort,detailTriggerId,taskTrigger,packing=false,live=true
 let routeAbort,tokenAbort,routeSerial=0,restoring=false,routeReady=false,pendingNavigation=false,displayedHash='',requestedHash='',navigationTimer
 const abortEvents=new AbortController()
-const actions=[{id:'move',label:'Move',icon:'drive_file_move',tip:'Change virtual folder only'},{id:'copy',label:'Copy',icon:'content_copy',tip:'Copy links, not file contents'},{id:'paste',label:'Paste',icon:'content_paste',tip:'Create links in this folder'},{id:'rename',label:'Rename',icon:'edit',tip:'Change the plugin name only'},{id:'remove',label:'Remove links',icon:'delete',tip:'Keep all original Nextcloud files'}]
+const actions=[
+ {id:'move',label:'Move',icon:'drive_file_move',tip:'Change virtual folder only'},
+ {id:'copy',label:'Copy',icon:'content_copy',tip:'Copy links, not file contents'},
+ {id:'paste',label:'Paste',icon:'content_paste',tip:'Create links in this folder'},
+ {id:'rename',label:'Rename',icon:'edit',tip:'Change the plugin name only'},
+ {id:'add',label:'Add',icon:'add',tip:'Add',menu:'fab-menu'},
+ {id:'remove',label:'Remove links',icon:'delete',tip:'Keep all original Nextcloud files'},
+]
 const parent=computed(()=>path.value.at(-1)?.id??bucket.value?.id)
 const selectionCount=computed(()=>allSelection.value?allSelection.value.total-allSelection.value.excluded.length:selection.value.length)
 const context=computed(()=>selectionCount.value>0||clipboard.value.length>0)
-const showContext=computed(()=>context.value&&!details.value&&page.value==='objects'&&!drawer.value&&!task.value)
-const showFab=computed(()=>!context.value&&!details.value&&page.value==='objects'&&!drawer.value&&!task.value)
+const showContext=computed(()=>context.value&&page.value==='objects'&&!drawer.value&&!task.value)
+const showFab=computed(()=>!context.value&&page.value==='objects'&&!drawer.value&&!task.value)
 const filteredBuckets=computed(()=>buckets.value.filter(b=>b.name.toLocaleLowerCase().includes(bucketFilter.value.toLocaleLowerCase())))
 const sorted=computed(()=>nodes.value)
 const selectedNodes=computed(()=>[...new Map([...selectionSnapshot.value,...nodes.value].map(n=>[n.id,n])).values()].filter(n=>selection.value.includes(n.id)))
@@ -180,7 +205,7 @@ async function prepareSelection(){
  }catch(e){if(live){selectionError.value=e.message;if(e.status===409)pageChanged.value=true}return false}
  finally{selectionProgress.value=null;busy.value=false}
 }
-function disabled(id){return busy.value||loading.value||(id==='paste'?!clipboard.value.length:id==='rename'?selectionCount.value!==1:!selectionCount.value)}
+function disabled(id){return busy.value||loading.value||(id!=='add'&&(id==='paste'?!clipboard.value.length:id==='rename'?selectionCount.value!==1:!selectionCount.value))}
 function iconFor(n){const type=typeLabel(n);return type==='Folder'?'folder':type==='Image'?'image':type==='Video'?'movie':'description'}
 function bindingLabel(n){return n.node_type==='folder'?'—':n.binding_status==='available'?'Available':n.binding_status==='needs_rebind'?'Needs rebind':n.binding_status==='unavailable'?'Unavailable':'Checking…'}
 const objectPager=new ObjectPager(async(scope,signal)=>{
@@ -212,7 +237,7 @@ async function loadMore(){
  await objectPager.next();await nextTick();checkObjectEnd()
 }
 function checkObjectEnd(){
- if(!live||restoring||task.value||drawer.value||details.value||page.value!=='objects'||error.value||appendError.value||busy.value||loading.value||appendLoading.value||!pageMore.value)return
+ if(!live||restoring||task.value||drawer.value||!main.value?.clientWidth||page.value!=='objects'||error.value||appendError.value||busy.value||loading.value||appendLoading.value||!pageMore.value)return
  const scroller=document.getElementById('main-scroll'),end=document.getElementById('object-page-end')
  if(scroller&&end&&end.getBoundingClientRect().top<=scroller.getBoundingClientRect().bottom+32)loadMore()
 }
@@ -240,7 +265,7 @@ async function restoreLocation(refresh=true){
  routeAbort?.abort();listAbort?.abort();tokenAbort?.abort();++detailSerial
  const controller=new AbortController(),serial=++routeSerial;routeAbort=controller;restoring=true;requestedHash=location.hash
  const route=readLocation(location.hash),scrollTop=Math.max(0,Number(history.state?.mediastorage?.scrollTop)||0)
- loading.value=true;tokenLoading.value=false;error.value='';status.value='';clearSelection();details.value=null;nodes.value=[]
+ loading.value=true;tokenLoading.value=false;error.value='';status.value='';clearSelection();clearDetails();nodes.value=[]
  overlays?.closeMenu();overlays?.hideTip(true);closeDrawer()
  if(taskDialog.value?.open){secret.value='';taskDialog.value.close();task.value=null}
  try{
@@ -288,8 +313,29 @@ function navigate(index){if(busy.value)return;path.value=path.value.slice(0,inde
 function search(){if(busy.value)return;submitted.value=query.value;clearSelection();details.value=null;++detailSerial;commitNavigation();load()}
 function toggle(n){if(busy.value)return;if(allSelection.value){const ids=allSelection.value.excluded;allSelection.value={...allSelection.value,excluded:ids.includes(n.id)?ids.filter(id=>id!==n.id):[...ids,n.id]}}else{selectionSnapshot.value=[...selectionSnapshot.value.filter(x=>x.id!==n.id),{id:n.id,name:n.name,node_type:n.node_type}];selection.value=selection.value.includes(n.id)?selection.value.filter(id=>id!==n.id):[...selection.value,n.id]}}
 async function openNode(n,event){if(busy.value)return;if(n.node_type==='folder'){path.value.push({id:n.id,name:n.name});clearSelection();query.value=submitted.value='';details.value=null;++detailSerial;commitNavigation();load()}else await inspect(n,event?.currentTarget)}
-async function inspect(n,owner){if(busy.value)return;pathStatus.value=manualPath.value='';trigger=owner;const serial=++detailSerial;details.value={...n,loading:true};commitNavigation();try{const data=await api('/nodes/'+n.id);if(serial===detailSerial&&details.value)details.value=data}catch(e){if(serial===detailSerial&&details.value)details.value={...n,error:e.message}}await nextTick();if(serial===detailSerial&&details.value)document.getElementById('close-detail')?.focus()}
-function closeDetails(){details.value=null;pathStatus.value=manualPath.value='';++detailSerial;commitNavigation();nextTick(()=>{if(trigger?.isConnected)trigger.focus();else main.value?.focus({preventScroll:true})})}
+async function loadDetails(node){
+ const serial=++detailSerial
+ try{const data=await api('/nodes/'+node.id);if(serial===detailSerial&&details.value)details.value=data}
+ catch(e){if(serial===detailSerial&&details.value)details.value={...node,loading:false,error:e.message}}
+}
+async function inspect(node,owner){
+ if(busy.value)return
+ pathStatus.value=manualPath.value='';detailTriggerId=owner?.id;details.value={...node,loading:true};commitNavigation()
+ const loadingDetail=loadDetails(node),serial=detailSerial
+ await nextTick()
+ if(serial===detailSerial&&details.value)document.getElementById('close-detail')?.focus({preventScroll:true})
+ await loadingDetail
+}
+function clearDetails(){details.value=null;detailTriggerId=undefined;pathStatus.value=manualPath.value='';++detailSerial}
+function closeDetails(){
+ const triggerId=detailTriggerId??'inspect-node-'+details.value.id
+ clearDetails();commitNavigation()
+ nextTick(()=>{
+  const trigger=document.getElementById(triggerId)
+  const target=trigger?.getClientRects().length?trigger:main.value
+  target?.focus({preventScroll:true})
+ })
+}
 async function copyVirtualPath(){
  const file=details.value
  if(file?.loading||file?.error||file?.node_type!=='media'||!file.virtual_path)return
@@ -300,7 +346,24 @@ async function copyVirtualPath(){
 }
 function cancelContext(){clearSelection();clipboard.value=[];overlays?.closeMenu();overlays?.hideTip(true);status.value='Selection and copied links cleared.';nextTick(()=>document.getElementById('fab')?.focus())}
 function openMenu(id,event){if(busy.value||loading.value)return;overlays?.openMenu(document.getElementById(id),event.currentTarget)}
-function fabTask(kind){startTask(kind,document.getElementById('fab'))}
+async function addTask(kind){
+ const trigger=overlays?.menu?.trigger
+ if(trigger?.id!=='toolbar-add'||kind==='folder')return startTask(kind,trigger)
+ overlays.closeMenu(true)
+ if(!await prepareSelection())return
+ const folders=selectedNodes.value.filter(node=>node.node_type==='folder').map(({id,name})=>({id,name}))
+ return startTask(kind,trigger,folders)
+}
+async function chooseAddDestinations(){
+ const targets=destinationMode.value==='current'
+  ?[{id:destination.value,name:currentFolderLabel.value}]
+  :destinationChoices.value.filter(folder=>checkedDestinations.value.includes(folder.id))
+ if(!targets.length)return
+ addTargets.value=targets;destination.value=targets[0].id;choosingDestination.value=false
+ await nextTick()
+ if(task.value==='bind')await browseFiles('',true)
+ else document.getElementById('task-heading')?.focus({preventScroll:true})
+}
 function closeDrawer(){drawer.value=false;nextTick(()=>{if(document.getElementById('drawer')?.contains(document.activeElement))document.getElementById('open-drawer')?.focus()})}
 function openDrawer(){drawer.value=true;nextTick(()=>document.getElementById('drawer').querySelector('button,md-icon-button,md-text-button')?.focus())}
 function keydown(e){
@@ -315,22 +378,27 @@ function toolbarKey(e){
  e.preventDefault();controls.forEach((el,i)=>el.tabIndex=i===next?0:-1);controls[next]?.focus()
 }
 async function pack(){
- if(packing||!toolbar.value||!showContext.value)return;packing=true
+ if(packing||!toolbar.value||!showContext.value||!main.value?.clientWidth)return;packing=true
  try{
  const bar=toolbar.value,footer=document.getElementById('library-footer'),style=getComputedStyle(footer)
  const available=footer.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-64
+ // Repacking can replace the Add trigger when switching Material variants.
+ if(!document.getElementById('fab-menu').hidden)overlays?.closeMenu(true)
  const active=document.activeElement,activeId=bar.contains(active)?active.id:null
  iconsOnly.value=false;await nextTick();if(!live||!showContext.value)return
- let buttons=actions.map(a=>document.getElementById('action-'+a.id));const more=document.getElementById('more-actions')
+ let buttons=[...bar.querySelectorAll('.toolbar-command')]
+ const more=document.getElementById('more-actions')
  await Promise.all(buttons.map(b=>b.updateComplete))
  bar.classList.remove('icon-actions');buttons.forEach(b=>b.hidden=false);more.hidden=true
  const labeled=buttons.reduce((sum,b)=>sum+b.getBoundingClientRect().width,16)
  const iconMode=labeled>available;bar.classList.toggle('icon-actions',iconMode);iconsOnly.value=iconMode;await nextTick();if(!live||!showContext.value)return
- buttons=actions.map(a=>document.getElementById('action-'+a.id));await Promise.all(buttons.map(b=>b.updateComplete))
- const slots=Math.max(1,Math.floor((available-16)/48)),count=iconMode?(slots>=5?5:Math.max(0,slots-1)):5
- const priority=['move','paste','copy','rename','remove'],shown=count===5?actions.map(a=>a.id):priority.slice(0,count)
+ buttons=[...bar.querySelectorAll('.toolbar-command')];await Promise.all(buttons.map(b=>b.updateComplete))
+ const slots=Math.floor((available-16)/48)
+ const count=iconMode&&slots<actions.length?Math.max(0,slots-2):actions.length-1
+ const priority=clipboard.value.length?['move','paste','copy','rename','remove']:['move','copy','rename','remove','paste']
+ const shown=['add',...priority.slice(0,count)]
  const hidden=actions.filter(a=>!shown.includes(a.id));const signature=hidden.map(a=>a.id).join(',')
- if(signature!==overflow.value.map(a=>a.id).join(','))overlays?.closeMenu(false)
+ if(signature!==overflow.value.map(a=>a.id).join(',')&&!document.getElementById('toolbar-menu').hidden)overlays?.closeMenu(false)
  overflow.value=hidden
  buttons.forEach((b,i)=>b.hidden=!shown.includes(actions[i].id));more.hidden=!hidden.length
  const eligible=[...buttons,more].filter(b=>!b.hidden&&!b.disabled);let focused=eligible.find(b=>b.id===activeId)??eligible.find(b=>b.tabIndex===0)??eligible[0]
@@ -350,7 +418,6 @@ function layout(){
  root.value.style.setProperty('--workspace-height',Math.max(0,Math.min(bounds.height,innerHeight-bounds.top))+'px')
  const scroller=document.getElementById('main-scroll');if(scroller&&main.value)main.value.style.setProperty('--scroll-gutter',Math.max(0,(scroller.offsetWidth-scroller.clientWidth)/2)+'px')
  if(root.value.clientWidth>=840&&drawer.value)closeDrawer()
- if(showFab.value){const r=main.value.getBoundingClientRect(),f=document.getElementById('fab'),inset=root.value.clientWidth>=840?29:24,rtl=getComputedStyle(root.value).direction==='rtl';if(f)fabStyle.value={left:(rtl?r.left+inset:r.right-inset-f.getBoundingClientRect().width)+'px',bottom:'max(24px,env(safe-area-inset-bottom))'}}
  pack();overlays?.position()
 }
 async function browseFiles(path='',restoreFocus=false){
@@ -375,15 +442,16 @@ async function folderChoices(){
  destinations.value=[];const queue=buckets.value.map(b=>({id:b.id,label:b.name,depth:0}));let count=0
  while(queue.length){const entry=queue.shift();destinations.value.push(entry);if(++count>1000)throw new Error('Too many destination folders. Navigate to the destination and use Copy/Paste instead.');const data=await allNodes(entry.id);for(const n of data.nodes.filter(n=>n.node_type==='folder'))queue.push({id:n.id,label:entry.label+' / '+n.name,depth:entry.depth+1})}
 }
-async function startTask(kind,owner=document.activeElement){
+async function startTask(kind,owner=document.activeElement,folders=[]){
  if(busy.value||loading.value)return
- selectionMenu.value?.close();trigger=owner;overlays?.closeMenu();overlays?.hideTip(true);draft.value='';taskError.value='';chosen.value=null;secret.value='';copyFeedback.value='';expiryError.value='';tokenBounds.value=null;fileError.value='';sourceSelection.value=[];importPlan.value=null;importProgress.value=null;importReview.value=false;importModes.value={};importWriting.value=false;importReviewLimit.value=25;importRequest=kind==='bind'?importIdentity():'';task.value=kind
+ selectionMenu.value?.close();taskTrigger=owner;overlays?.closeMenu();overlays?.hideTip(true);draft.value='';taskError.value='';chosen.value=null;secret.value='';copyFeedback.value='';expiryError.value='';tokenBounds.value=null;fileError.value='';sourceSelection.value=[];importPlan.value=null;importProgress.value=null;importReview.value=false;importModes.value={};importWriting.value=false;importReviewLimit.value=25;importTargets.value=[];task.value=kind
+ destinationChoices.value=folders;checkedDestinations.value=[];destinationMode.value='current';addTargets.value=[];choosingDestination.value=folders.length>0
  if(kind==='manageBucket')draft.value=managedBucket.value.name
  if(kind==='rename')draft.value=selectedNodes.value[0]?.name??''
  if(kind==='paste')draft.value=clipboard.value.length===1?clipboard.value[0].name:''
  if(kind==='folder'||kind==='bind'||kind==='bucket'||kind==='upload'){clearSelection();clipboard.value=[]}
  destination.value=parent.value;await nextTick();taskDialog.value.showModal()
- if(kind==='bind'||kind==='rebind')browseFiles()
+ if((kind==='bind'||kind==='rebind')&&!choosingDestination.value)browseFiles()
  if(kind==='move'){
   busy.value=true
   try{
@@ -403,8 +471,13 @@ async function startTask(kind,owner=document.activeElement){
 }
 async function editBucket(b,event){if(busy.value||loading.value)return;managedBucket.value=b;await startTask('manageBucket',event.currentTarget)}
 function confirmBucket(kind){if(busy.value||(kind==='removeBucket'&&managedBucket.value.is_default))return;taskError.value='';task.value=kind;nextTick(()=>taskDialog.value.querySelector('.dialog-actions md-text-button')?.focus())}
-function bucketCancel(event){if(task.value==='bind'&&busy.value){event?.preventDefault();importAbort?.abort();return}if(task.value==='bind'&&importPlan.value?.created.size){status.value=importPlan.value.created.size+' reference(s) saved before closing. Original files are unchanged.';load()}if(task.value==='upload'&&busy.value){event?.preventDefault();uploadPanel.value?.stop();return}if(busy.value){event?.preventDefault();return}if(['removeBucket','clearBucket'].includes(task.value)){event?.preventDefault();task.value='manageBucket';taskError.value='';nextTick(()=>document.getElementById('bucket-edit-name')?.focus());return}if(!event)taskDialog.value.close()}
+function bucketCancel(event){if(task.value==='upload'&&!busy.value)uploadPanel.value?.reportPartial();if(task.value==='bind'&&busy.value){event?.preventDefault();importAbort?.abort();return}if(task.value==='bind'&&importSavedCount.value){status.value=importSavedCount.value+' reference(s) saved before closing. Original files are unchanged.';load()}if(task.value==='upload'&&busy.value){event?.preventDefault();uploadPanel.value?.stop();return}if(busy.value){event?.preventDefault();return}if(['removeBucket','clearBucket'].includes(task.value)){event?.preventDefault();task.value='manageBucket';taskError.value='';nextTick(()=>document.getElementById('bucket-edit-name')?.focus());return}if(!event)taskDialog.value.close()}
 function closeTask(){bucketCancel()}
+function uploadPartial(node,saved,total){
+ uploadedNode.value=node
+ status.value=tr('Added to {saved} of {total} destinations.',{saved,total})
+ load()
+}
 function selectOpening(event){
  selectionMenu.value?.close();overlays?.closeMenu();overlays?.hideTip(true)
  // Material Web 2.5.0 composes a public md-menu inside the select shadow root.
@@ -421,10 +494,14 @@ function selectEscape(event){
  if(event.defaultPrevented||event.composedPath().some(el=>el.localName==='md-select-option')){event.preventDefault();event.stopPropagation()}
 }
 function taskEscape(event){event.preventDefault();event.stopPropagation();bucketCancel()}
-function taskClosed(){fileAbort?.abort();sourceSelection.value=[];importPlan.value=null;importProgress.value=null;importReview.value=false;importModes.value={};importWriting.value=false;importReviewLimit.value=25;task.value=null;secret.value='';copyFeedback.value='';nextTick(()=>{if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus();else if(bucketFocusId.value){const target=document.getElementById('bucket-'+bucketFocusId.value);if(target?.getClientRects().length)target.focus();else if(drawer.value)document.querySelector('#drawer .filter input')?.focus();else document.getElementById('open-drawer')?.focus();bucketFocusId.value=null}else document.getElementById('fab')?.focus()})}
+function taskClosed(){fileAbort?.abort();sourceSelection.value=[];importPlan.value=null;importTargets.value=[];importProgress.value=null;importReview.value=false;importModes.value={};importWriting.value=false;importReviewLimit.value=25;task.value=null;secret.value='';copyFeedback.value='';nextTick(()=>{if(taskTrigger?.getClientRects().length)taskTrigger.focus();else if(bucketFocusId.value){const target=document.getElementById('bucket-'+bucketFocusId.value);if(target?.getClientRects().length)target.focus();else if(drawer.value)document.querySelector('#drawer .filter input')?.focus();else document.getElementById('open-drawer')?.focus();bucketFocusId.value=null}else{
+ const fallback=[document.getElementById('fab'),document.getElementById('cancel-selection'),document.getElementById('close-detail'),main.value].find(element=>element?.getClientRects().length)
+ fallback?.focus({preventScroll:true})
+}})}
 async function uploadDone(node){busy.value=false;clearSelection();uploadedNode.value=node;taskDialog.value.close();await load()}
 function dismissUploadNotice(){uploadedNode.value=null;nextTick(()=>main.value?.focus({preventScroll:true}))}
 async function submit(){
+ if(choosingDestination.value){await chooseAddDestinations();return}
  if(task.value==='upload')return
  if(busy.value)return;const kind=task.value;taskError.value=''
  if(kind==='bind'){await importSources();return}
@@ -459,8 +536,17 @@ async function submit(){
   if(kind==='folder')await api('/folders','POST',{name:draft.value,parent_id:parent.value})
   if(kind==='bind')await api('/bindings','POST',{name:draft.value,file_id:chosen.value.id,parent_id:parent.value})
   if(kind==='rebind'){await api('/bindings/'+details.value.id,'PATCH',{file_id:chosen.value.id});details.value=await api('/nodes/'+details.value.id)}
-  if(kind==='rename')await api('/nodes/'+selection.value[0],'PATCH',{name:draft.value})
-  if(kind==='move'||kind==='remove')for(const id of [...selection.value]){await api('/nodes/'+id,kind==='move'?'PATCH':'DELETE',kind==='move'?{parent_id:destination.value}:undefined);completed++;selection.value=selection.value.filter(x=>x!==id)}
+  if(kind==='rename'){
+   const renamed=await api('/nodes/'+selection.value[0],'PATCH',{name:draft.value})
+   if(details.value?.id===renamed.id){
+    pathStatus.value=manualPath.value='';details.value={...details.value,...renamed,loading:true};loadDetails(details.value)
+   }
+  }
+  if(kind==='move'||kind==='remove')for(const id of [...selection.value]){
+   await api('/nodes/'+id,kind==='move'?'PATCH':'DELETE',kind==='move'?{parent_id:destination.value}:undefined)
+   if(details.value?.id===id&&(kind==='remove'||destination.value!==parent.value)){clearDetails();commitNavigation('replace')}
+   completed++;selection.value=selection.value.filter(x=>x!==id)
+  }
   if(kind==='paste')for(const node of clipboard.value){await api('/nodes/'+node.id+'/copy','POST',{parent_id:parent.value,...(clipboard.value.length===1?{name:draft.value}:{} )});completed++}
   if(kind==='token'){const data=await api('/tokens','POST',{name:draft.value,scopes:tokenScopes.value,expires_at:Math.floor(new Date(tokenExpiry.value).getTime()/1000),folder_id:tokenBucket.value||null});secret.value=data.secret;task.value='secret';await loadTokens();return}
   clearSelection();status.value='Saved. Original Nextcloud files are unchanged.';commitNavigation();taskDialog.value.close();await load()
@@ -495,7 +581,7 @@ watch(tokenBucket,()=>{if(tokenBucket.value)tokenScopes.value=tokenScopes.value.
 watch([showContext,showFab,details,page,drawer,selection,selectionCount,clipboard,busy],()=>nextTick(layout),{deep:false})
 onMounted(async()=>{
  tokenClockTimer=setInterval(()=>{tokenClock.value=Date.now()/1000+tokenClockOffset},30000)
- overlays=new DesignOverlays(root.value);observer=new ResizeObserver(()=>{layout();checkObjectEnd()});observer.observe(root.value);observer.observe(main.value);observer.observe(document.getElementById('library-footer'));observer.observe(document.getElementById('fab'))
+ overlays=new DesignOverlays(root.value);observer=new ResizeObserver(()=>{layout();checkObjectEnd()});observer.observe(root.value);observer.observe(main.value);observer.observe(document.getElementById('library-footer'))
  addEventListener('resize',()=>{selectionMenu.value?.close();layout()},{signal:abortEvents.signal});document.addEventListener('keydown',keydown,{signal:abortEvents.signal});document.fonts?.ready.then(layout)
  addEventListener('popstate',historyNavigation,{signal:abortEvents.signal});addEventListener('hashchange',historyNavigation,{signal:abortEvents.signal});document.getElementById('main-scroll').addEventListener('scroll',()=>{rememberScroll();checkObjectEnd()},{passive:true,signal:abortEvents.signal})
  await initialize();layout()
@@ -539,7 +625,7 @@ onBeforeUnmount(()=>{importAbort?.abort();clearInterval(tokenClockTimer);clearTi
 <div v-if="error" class="error" role="alert">{{tr(error)}} <md-text-button @click="initialize">{{tr("Retry")}}</md-text-button></div>
 
 <ul id="objects" class="objects" :aria-label="tr('Objects in current folder')" :aria-busy="loading || appendLoading">
-<li v-for="n in sorted" :key="n.id" class="object"><label class="check"><input type="checkbox" :aria-label="tr('Select {name}',{name:n.name})" :checked="isSelected(n)" :disabled="busy" @change="toggle(n)"></label><button :id="'open-node-'+n.id" class="object-name" :disabled="busy" @click="openNode(n,$event)"><span class="file-icon"><MediaPreview v-if="n.node_type==='media' && prefs?.show_thumbnails!==false" :node="n" /><Icon v-else :name="iconFor(n)" /></span><span class="name-copy">{{n.name}}<span class="mobile-meta">{{tr(typeLabel(n))}}<template v-if="n.node_type==='media'"> · {{tr(bindingLabel(n))}}</template></span></span></button><md-ripple class="row-ripple" :for="'open-node-'+n.id" :disabled="busy" /><span class="type">{{tr(typeLabel(n))}}</span><span class="binding" :class="{broken:n.binding_status==='needs_rebind'}">{{tr(bindingLabel(n))}}</span><md-icon-button class="icon" :aria-label="tr('Details for {name}',{name:n.name})" :data-tip="tr('Inspect this virtual reference')" :disabled="busy" @click="inspect(n,$event.currentTarget)" type="button"><Icon name="info" /></md-icon-button></li>
+<li v-for="n in sorted" :key="n.id" class="object"><label class="check"><input type="checkbox" :aria-label="tr('Select {name}',{name:n.name})" :checked="isSelected(n)" :disabled="busy" @change="toggle(n)"></label><button :id="'open-node-'+n.id" class="object-name" :disabled="busy" @click="openNode(n,$event)"><span class="file-icon"><MediaPreview v-if="n.node_type==='media' && prefs?.show_thumbnails!==false" :node="n" /><Icon v-else :name="iconFor(n)" /></span><span class="name-copy">{{n.name}}<span class="mobile-meta">{{tr(typeLabel(n))}}<template v-if="n.node_type==='media'"> · {{tr(bindingLabel(n))}}</template></span></span></button><md-ripple class="row-ripple" :for="'open-node-'+n.id" :disabled="busy" /><span class="type">{{tr(typeLabel(n))}}</span><span class="binding" :class="{broken:n.binding_status==='needs_rebind'}">{{tr(bindingLabel(n))}}</span><md-icon-button :id="'inspect-node-'+n.id" class="icon" :aria-label="tr('Details for {name}',{name:n.name})" :data-tip="tr('Inspect this virtual reference')" :disabled="busy" @click="inspect(n,$event.currentTarget)" type="button"><Icon name="info" /></md-icon-button></li>
 </ul>
 <div id="object-page-end" class="object-page-end">
 <div v-if="appendLoading" role="status"><md-linear-progress indeterminate :aria-label="tr('Loading more objects')" />{{tr("Loading more objects…")}}</div>
@@ -571,25 +657,55 @@ onBeforeUnmount(()=>{importAbort?.abort();clearInterval(tokenClockTimer);clearTi
 </section>
 </div>
 <footer id="library-footer" class="library-footer" :hidden="page!=='objects'">
-<div id="selection" class="selection" :hidden="!showContext"><div id="reference-toolbar" ref="toolbar" class="toolbar-actions" :class="{'icon-actions':iconsOnly}" role="toolbar" :aria-label="tr('Virtual reference actions')" @keydown="toolbarKey"><component :is="iconsOnly?'md-icon-button':'md-text-button'" v-for="a in actions" :id="'action-'+a.id" :key="a.id" :data-tip="tr(a.tip)" :aria-label="tr(a.label)" :disabled="disabled(a.id)" :class="{danger:a.id==='remove'}" @click="action(a.id,$event)" class="toolbar-command" type="button"><Icon :slot="iconsOnly?undefined:'icon'" :name="a.icon" /><span v-if="!iconsOnly" class="action-label">{{tr(a.label)}}</span></component><md-icon-button id="more-actions" class="icon" :aria-label="tr('More reference actions')" aria-haspopup="menu" aria-expanded="false" aria-controls="toolbar-menu" :data-tip="tr('More link actions')" @click="openMenu('toolbar-menu',$event)" type="button"><Icon name="expand_more" /></md-icon-button></div><md-filled-tonal-icon-button id="cancel-selection" class="icon cancel-context" :aria-label="tr('Cancel reference actions')" :data-tip="tr('Cancel selection and copied links')" :disabled="busy" @click="cancelContext" type="button"><Icon name="close" /></md-filled-tonal-icon-button></div>
+<div id="selection" class="selection" :hidden="!showContext">
+<div id="reference-toolbar" ref="toolbar" class="toolbar-actions" :class="{'icon-actions':iconsOnly}" role="toolbar" :aria-label="tr('Virtual reference actions')" @keydown="toolbarKey">
+<component :is="iconsOnly?'md-icon-button':'md-text-button'" v-for="a in actions" :id="a.menu?'toolbar-add':'action-'+a.id" :key="a.id" class="toolbar-command"
+ :class="{danger:a.id==='remove'}" :data-tip="tr(a.tip)" :aria-label="tr(a.label)" :disabled="disabled(a.id)"
+ :aria-haspopup="a.menu?'menu':undefined" :aria-expanded="a.menu?'false':undefined" :aria-controls="a.menu"
+ @click="a.menu?openMenu(a.menu,$event):action(a.id,$event)" type="button">
+ <Icon :slot="iconsOnly?undefined:'icon'" :name="a.icon" /><span v-if="!iconsOnly" class="action-label">{{tr(a.label)}}</span>
+</component>
+<md-icon-button id="more-actions" class="icon" :aria-label="tr('More reference actions')" aria-haspopup="menu" aria-expanded="false" aria-controls="toolbar-menu" :data-tip="tr('More link actions')" @click="openMenu('toolbar-menu',$event)" type="button"><Icon name="expand_more" /></md-icon-button>
+</div>
+<md-filled-tonal-icon-button id="cancel-selection" class="icon cancel-context" :aria-label="tr('Cancel reference actions')" :data-tip="tr('Cancel selection and copied links')" :disabled="busy" @click="cancelContext" type="button"><Icon name="close" /></md-filled-tonal-icon-button>
+</div>
 <p v-show="page==='objects' && !showContext" class="footnote">{{tr("Removing links keeps the original files in Nextcloud.")}}</p></footer>
+<div id="fab-area" class="fab-area" :hidden="!showFab"><md-fab id="fab" class="fab" :aria-label="tr('Add')" aria-haspopup="menu" aria-expanded="false" aria-controls="fab-menu" :data-tip="tr('Upload media, add a link or create a virtual folder')" :aria-disabled="loading || busy" :inert="loading || busy || undefined" @click="openMenu('fab-menu',$event)" :label="tr(fabLabel)" variant="secondary"><Icon slot="icon" name="add" /></md-fab></div>
 </main>
 <aside v-if="details" id="details" class="details" aria-labelledby="detail-name" :inert="drawer || undefined"><div class="detail-top"><span class="eyebrow">{{tr("OBJECT DETAILS")}}</span><md-icon-button id="close-detail" class="icon" :aria-label="tr('Close object details')" @click="closeDetails" type="button"><Icon name="close" /></md-icon-button></div><div class="detail-symbol" :class="{'has-preview':details.node_type==='media'}"><MediaPreview v-if="details.node_type==='media' && !details.loading" :key="details.id" :node="details" large /><Icon v-else :name="iconFor(details)" /></div><h2 id="detail-name">{{details.name}}</h2><p v-if="details.loading" role="status">{{tr("Loading details…")}}</p><p v-if="details.error" class="error" role="alert">{{tr(details.error)}}</p><dl v-else class="detail-facts"><div v-for="field in detailFields" :key="field.label" class="detail-fact" :class="{compact:!field.path}"><dt><Icon :name="field.icon" /><span>{{tr(field.label)}}</span></dt><dd>{{field.value}}</dd></div></dl><div class="detail-actions"><md-text-button v-if="details.node_type==='media' && !details.loading && !details.error" :disabled="busy" @click="startTask('rebind',$event.currentTarget)"><Icon slot="icon" name="edit" />{{tr("Rebind to another file")}}</md-text-button><md-text-button v-if="details.node_type==='media' && !!details.virtual_path && !details.loading && !details.error" id="copy-virtual-path" :disabled="busy" @click="copyVirtualPath"><Icon slot="icon" name="content_copy" />{{tr("Copy virtual path")}}</md-text-button></div><p v-if="pathStatus" class="link-status" role="status">{{tr(pathStatus)}}</p><label v-if="manualPath" class="detail-link">{{tr("Plugin virtual path")}}<input id="manual-virtual-path" type="text" :value="manualPath" readonly @focus="$event.target.select()"></label></aside>
 </div>
-<div id="fab-area" class="fab-area" :hidden="!showFab" :style="fabStyle"><md-fab id="fab" class="fab" :aria-label="tr('Add')" aria-haspopup="menu" aria-expanded="false" aria-controls="fab-menu" :data-tip="tr('Upload media, add a link or create a virtual folder')" :aria-disabled="loading || busy" :inert="loading || busy || undefined" @click="openMenu('fab-menu',$event)" :label="tr(fabLabel)" variant="secondary"><Icon slot="icon" name="add" /></md-fab></div>
-<div id="fab-menu" class="action-menu" role="menu" :aria-label="tr('Add to this folder')" hidden><button role="menuitem" tabindex="-1" :data-tip="tr('Upload an image or video from your device')" @click="fabTask('upload')"><md-ripple :disabled="busy || loading" /><Icon name="add" />{{tr("Upload media")}}</button><button role="menuitem" tabindex="-1" :data-tip="tr('Reference an existing Nextcloud file')" @click="fabTask('bind')"><md-ripple :disabled="busy || loading" /><Icon name="add" />{{tr("Add from Nextcloud")}}</button><button role="menuitem" tabindex="-1" :data-tip="tr('Create a virtual folder')" @click="fabTask('folder')"><md-ripple :disabled="busy || loading" /><Icon name="folder" />{{tr("New folder")}}</button></div>
+<div id="fab-menu" class="action-menu" role="menu" :aria-label="tr('Add to this folder')" hidden><button role="menuitem" tabindex="-1" :data-tip="tr('Upload an image or video from your device')" @click="addTask('upload')"><md-ripple :disabled="busy || loading" /><Icon name="add" />{{tr("Upload media")}}</button><button role="menuitem" tabindex="-1" :data-tip="tr('Reference an existing Nextcloud file')" @click="addTask('bind')"><md-ripple :disabled="busy || loading" /><Icon name="add" />{{tr("Add from Nextcloud")}}</button><button role="menuitem" tabindex="-1" :data-tip="tr('Create a virtual folder')" @click="addTask('folder')"><md-ripple :disabled="busy || loading" /><Icon name="folder" />{{tr("New folder")}}</button></div>
 <div id="toolbar-menu" class="action-menu" role="menu" :aria-label="tr('More virtual reference actions')" hidden><button v-for="a in overflow" :key="a.id" role="menuitem" tabindex="-1" :aria-disabled="disabled(a.id)" :data-tip="tr(a.tip)" :class="{danger:a.id==='remove'}" @click="action(a.id,$event)"><md-ripple :disabled="disabled(a.id)" /><Icon :name="a.icon" />{{tr(a.label)}}</button></div>
-<dialog id="task" ref="taskDialog" :class="{'upload-task':task==='upload'}" :aria-label="tr(titles[task])" @close="taskClosed" @cancel="bucketCancel($event)" @keydown.esc="taskEscape"><form @submit.prevent="task==='rotate'||task==='revoke'?tokenConfirm():submit()">
-<h2>{{tr(titles[task])}}</h2>
-<UploadPanel v-if="task==='upload'" ref="uploadPanel" :parent="destination" @busy="busy=$event" @done="uploadDone" @close="closeTask" /><template v-if="task==='manageBucket'"><md-outlined-text-field id="bucket-edit-name" :label="tr('Bucket name')" required :value="draft" :disabled="busy" :supporting-text="tr('Required. Up to 255 UTF-8 bytes.')" @input="draft=$event.target.value" /><div class="bucket-management"><h3>{{tr("Manage contents")}}</h3><p>{{tr("These actions affect virtual folders and links only. Original Nextcloud files stay in place.")}}</p><md-text-button id="bucket-clear" type="button" :disabled="busy" @click="confirmBucket('clearBucket')"><Icon slot="icon" name="folder_open" />{{tr("Clear contents")}}</md-text-button><md-text-button id="bucket-delete" type="button" :disabled="busy || managedBucket?.is_default" @click="confirmBucket('removeBucket')"><Icon slot="icon" name="delete" />{{tr("Delete bucket")}}</md-text-button><p v-if="managedBucket?.is_default" id="default-bucket-help">{{tr("The default bucket can be renamed or cleared, but cannot be deleted.")}}</p></div></template>
+<dialog id="task" ref="taskDialog" :class="{'upload-task':task==='upload'&&!choosingDestination}" :aria-label="tr(titles[task])" @close="taskClosed" @cancel="bucketCancel($event)" @keydown.esc="taskEscape"><form @submit.prevent="task==='rotate'||task==='revoke'?tokenConfirm():submit()">
+<h2 id="task-heading" tabindex="-1">{{tr(titles[task])}}</h2>
+<template v-if="choosingDestination">
+ <fieldset class="scope-options add-destinations">
+  <legend>{{tr('Add files to')}}</legend>
+  <label><input v-model="destinationMode" type="radio" name="destination-mode" value="current">{{tr('Current folder: {folder}',{folder:currentFolderLabel})}}</label>
+  <label><input v-model="destinationMode" type="radio" name="destination-mode" value="selected">{{tr('Selected folders')}}</label>
+  <template v-if="destinationMode==='selected'">
+   <md-text-button id="select-add-destinations" type="button" @click="checkedDestinations=destinationChoices.map(folder=>folder.id)">{{tr('Select all folders')}}</md-text-button>
+   <div class="add-destination-list">
+    <label v-for="folder in destinationChoices" :key="folder.id"><input v-model="checkedDestinations" type="checkbox" :value="folder.id">{{folder.name}}</label>
+   </div>
+  </template>
+ </fieldset>
+ <div class="dialog-actions">
+  <md-text-button type="button" @click="closeTask">{{tr('Cancel')}}</md-text-button>
+  <md-filled-button id="confirm-add-destinations" type="button" :disabled="destinationMode==='selected'&&!checkedDestinations.length" @click="chooseAddDestinations">{{tr('Continue')}}</md-filled-button>
+ </div>
+</template>
+<template v-else>
+<p v-if="task==='upload'&&addTargets.length" class="import-target">{{tr('Destination: {folder}',{folder:importDestination})}}</p>
+<UploadPanel v-if="task==='upload'" ref="uploadPanel" :parent="destination" :additional-parents="extraUploadParents" :show-destination="!addTargets.length" @busy="busy=$event" @done="uploadDone" @partial="uploadPartial" @close="closeTask" /><template v-if="task==='manageBucket'"><md-outlined-text-field id="bucket-edit-name" :label="tr('Bucket name')" required :value="draft" :disabled="busy" :supporting-text="tr('Required. Up to 255 UTF-8 bytes.')" @input="draft=$event.target.value" /><div class="bucket-management"><h3>{{tr("Manage contents")}}</h3><p>{{tr("These actions affect virtual folders and links only. Original Nextcloud files stay in place.")}}</p><md-text-button id="bucket-clear" type="button" :disabled="busy" @click="confirmBucket('clearBucket')"><Icon slot="icon" name="folder_open" />{{tr("Clear contents")}}</md-text-button><md-text-button id="bucket-delete" type="button" :disabled="busy || managedBucket?.is_default" @click="confirmBucket('removeBucket')"><Icon slot="icon" name="delete" />{{tr("Delete bucket")}}</md-text-button><p v-if="managedBucket?.is_default" id="default-bucket-help">{{tr("The default bucket can be renamed or cleared, but cannot be deleted.")}}</p></div></template>
 <p v-if="task==='clearBucket'">{{tr('Clear all virtual folders and links inside “{bucket}”? The bucket is kept. Original Nextcloud files and links in other buckets are kept.',{bucket:managedBucket?.name})}}</p><p v-if="task==='removeBucket'">{{tr('Remove bucket “{bucket}” and all virtual folders and links inside it? Original Nextcloud files and links in other buckets are kept.',{bucket:managedBucket?.name})}}</p><p v-if="task==='remove'">{{tr('Remove {count} selected reference(s), including virtual children? Original Nextcloud files and other links are kept.',{count:selectionCount})}}</p><p v-if="task==='move'">{{tr("Choose a virtual destination. Original files stay in Nextcloud.")}}</p><p v-if="task==='paste'">{{tr("Create independent links to the same originals.")}}</p><p v-if="task==='revoke'">{{tr("This token will stop authorizing integrations immediately.")}}</p><p v-if="task==='rotate'">{{tr("A new secret will be issued. The old token remains active until you revoke it.")}}</p>
-<template v-if="task==='bind'||task==='rebind'"><p>{{tr(task==='bind'?'Choose images, videos or folders. Add virtual references without moving originals.':'Choose an existing image or video. Update this reference without moving the original.')}}</p><template v-if="!importReview"><nav class="picker-navigation" :aria-label="tr('Nextcloud folders')"><md-icon-button id="picker-back" type="button" :aria-label="tr('Up one folder')" :data-tip="tr('Up one folder')" :disabled="!filePath || fileLoading || busy || !!importPlan" @click="browseFiles(filePath.split('/').slice(0,-1).join('/'),true)"><Icon name="arrow_back" class="directional" /></md-icon-button><md-icon-button id="picker-home" type="button" :aria-label="tr('Go to root folder')" :data-tip="tr('Go to root folder')" :disabled="!filePath || fileLoading || busy || !!importPlan" @click="browseFiles('',true)"><Icon name="home" /></md-icon-button><md-icon-button v-if="task==='bind'" id="picker-select-all" type="button" :aria-label="pickerAll?'Deselect this folder':'Select this folder'" :aria-pressed="pickerAll" :data-tip="tr('Select all eligible items in this folder')" :disabled="fileLoading || busy || !!importPlan || !pickerEligible.length" @click="pickerSelectAll"><Icon :name="pickerAll?'check':'select_all'" /></md-icon-button><span id="picker-location" class="picker-location" tabindex="-1" role="status" :title="filePath?'/'+filePath:undefined" :aria-label="filePath?'Current Nextcloud folder: /'+filePath:'Nextcloud files (root)'">{{filePath.split('/').at(-1) || tr('Nextcloud files')}}</span></nav><md-linear-progress v-if="fileLoading" indeterminate :aria-label="tr('Loading Nextcloud files')" /><p v-if="fileError" class="error" role="alert">{{tr(fileError)}} <md-text-button type="button" class="text" @click="browseFiles(filePath)">{{tr("Retry")}}</md-text-button></p><ul class="file-picker"><li v-for="f in files" :key="f.path" :class="{'picker-multi-row':task==='bind'}"><label v-if="task==='bind'" class="check"><input type="checkbox" :aria-label="tr('Select source {name}',{name:f.name})" :checked="pickerSelected(f)" :disabled="busy || !!importPlan || !eligibleSource(f)" @change="toggleSource(f)"></label><button type="button" :disabled="busy || !!importPlan || (!f.folder && (!mediaType(f.mime)||!f.id))" :class="{chosen:task==='bind'?pickerSelected(f):chosen?.id===f.id && !f.folder}" :aria-pressed="!f.folder?(task==='bind'?pickerSelected(f):chosen?.id===f.id):undefined" @click="f.folder?browseFiles(f.path,true):task==='bind'?toggleSource(f):(chosen=f,draft=f.name)"><md-ripple :disabled="busy || !!importPlan || (!f.folder && (!mediaType(f.mime)||!f.id))" /><Icon :name="f.folder?'folder':'image'" />{{f.name}}</button></li></ul><p v-if="task==='bind'" id="picker-count" role="status">{{tr("{count} selected",{count:sourceSelection.length})}}<template v-if="pickerSingle"> · {{tr('Selected: {name}',{name:chosen?.name})}}</template></p><p v-else-if="chosen">{{tr('Selected: {name}',{name:chosen.name})}}</p><p v-if="task==='bind' && sourceSelection.some(s=>s.folder)" class="field-help">{{tr("Review how each folder is added before importing.")}}</p></template>
-<section v-if="task==='bind' && importReview" class="import-review"><div class="import-review-heading"><md-icon-button v-if="!importWriting" id="import-back" type="button" :aria-label="tr('Back to source selection')" :data-tip="tr('Back to source selection')" :disabled="busy" @click="backToPicker"><Icon name="arrow_back" class="directional" /></md-icon-button><h3 id="import-review-heading" tabindex="-1">{{importPlan?tr('Review destinations'):tr('Folder choices')}}</h3></div><p class="import-target">{{tr('Destination: {folder}',{folder:importDestination})}}</p><template v-if="!importPlan"><p class="field-help">{{tr("Import contents here removes only the selected outer folder. Nested folders keep their structure.")}}</p><div class="import-review-list" @scroll="$event.target.scrollTop+$event.target.clientHeight>=$event.target.scrollHeight-24 && moreImportRows()"><div v-for="f in importFolders.slice(0,importReviewLimit)" :key="f.id" class="import-folder-choice"><span class="import-source-path">/{{f.path}}</span><md-outlined-select v-select-label :data-source-id="f.id" :label="'Add '+f.name" :value.prop="importModes[f.id] || 'keep'" :disabled="busy" menu-positioning="popover" @opening="selectOpening" @closing="selectClosing" @keydown.esc="selectEscape" @change="importModes[f.id]=$event.target.value;taskError=''"><md-select-option value="keep" :selected="!importModes[f.id] || importModes[f.id]==='keep'"><span slot="headline">{{tr("Keep folder")}}</span></md-select-option><md-select-option value="contents" :selected="importModes[f.id]==='contents'"><span slot="headline">{{tr("Import contents here")}}</span></md-select-option></md-outlined-select></div><md-text-button v-if="importFolders.length>importReviewLimit" type="button" :disabled="busy" @click="moreImportRows">{{tr("Show 25 more folders")}}</md-text-button></div><p v-if="importRoots.length>importFolders.length" class="field-help">{{tr("{count} selected file(s) also added here.",{count:importRoots.length-importFolders.length})}}</p><p v-if="sourceSelection.length>importRoots.length" class="field-help">{{tr("{count} selected descendant(s) follow their ancestor's choice.",{count:sourceSelection.length-importRoots.length})}}</p></template><template v-else><p id="import-plan-count" role="status">{{tr("{total} virtual reference(s) \u00b7 {saved} saved",{total:importPlan.entries.length,saved:importPlan.created.size})}}</p><ul class="import-review-list import-preview" @scroll="$event.target.scrollTop+$event.target.clientHeight>=$event.target.scrollHeight-24 && moreImportRows()"><li v-for="entry in importPlan.entries.slice(0,importReviewLimit)" :key="entry.source.id"><Icon :name="entry.source.folder?'folder':'image'" /><span>{{entry.virtualPath}}</span></li></ul><md-text-button v-if="importPlan.entries.length>importReviewLimit" type="button" :disabled="busy" @click="moreImportRows">{{tr("Show 25 more destinations")}}</md-text-button><p v-if="importPlan.emptyFlattened" class="field-help">{{tr("{count} folder(s) have no supported contents to add.",{count:importPlan.emptyFlattened})}}</p><md-text-button v-if="!importWriting" id="import-edit" type="button" :disabled="busy" @click="editImportChoices">{{tr("Edit choices")}}</md-text-button></template><p class="field-help"> {{tr("Up to 1000 source entries per task. Closing or reloading ends this task; saved references remain. Originals stay in Nextcloud.")}}</p></section><div v-if="importProgress" id="import-progress" role="status"><md-linear-progress :indeterminate="importProgress.total===null" :value="importProgress.total?importProgress.done/importProgress.total:0" :aria-label="importProgress.stage+' references'" /><p>{{importProgress.stage}} {{importProgress.done}}<template v-if="importProgress.total!==null"> of {{importProgress.total}}</template> references…</p></div><p v-if="importPlan?.skipped.length" class="field-help">{{tr("{count} unsupported item(s) skipped.",{count:importPlan.skipped.length})}}</p></template>
+<template v-if="task==='bind'||task==='rebind'"><p v-if="addTargets.length&&!importReview" class="import-target">{{tr('Destination: {folder}',{folder:importDestination})}}</p><p>{{tr(task==='bind'?'Choose images, videos or folders. Add virtual references without moving originals.':'Choose an existing image or video. Update this reference without moving the original.')}}</p><template v-if="!importReview"><nav class="picker-navigation" :aria-label="tr('Nextcloud folders')"><md-icon-button id="picker-back" type="button" :aria-label="tr('Up one folder')" :data-tip="tr('Up one folder')" :disabled="!filePath || fileLoading || busy || !!importPlan" @click="browseFiles(filePath.split('/').slice(0,-1).join('/'),true)"><Icon name="arrow_back" class="directional" /></md-icon-button><md-icon-button id="picker-home" type="button" :aria-label="tr('Go to root folder')" :data-tip="tr('Go to root folder')" :disabled="!filePath || fileLoading || busy || !!importPlan" @click="browseFiles('',true)"><Icon name="home" /></md-icon-button><md-icon-button v-if="task==='bind'" id="picker-select-all" type="button" :aria-label="pickerAll?'Deselect this folder':'Select this folder'" :aria-pressed="pickerAll" :data-tip="tr('Select all eligible items in this folder')" :disabled="fileLoading || busy || !!importPlan || !pickerEligible.length" @click="pickerSelectAll"><Icon :name="pickerAll?'check':'select_all'" /></md-icon-button><span id="picker-location" class="picker-location" tabindex="-1" role="status" :title="filePath?'/'+filePath:undefined" :aria-label="filePath?'Current Nextcloud folder: /'+filePath:'Nextcloud files (root)'">{{filePath.split('/').at(-1) || tr('Nextcloud files')}}</span></nav><md-linear-progress v-if="fileLoading" indeterminate :aria-label="tr('Loading Nextcloud files')" /><p v-if="fileError" class="error" role="alert">{{tr(fileError)}} <md-text-button type="button" class="text" @click="browseFiles(filePath)">{{tr("Retry")}}</md-text-button></p><ul class="file-picker"><li v-for="f in files" :key="f.path" :class="{'picker-multi-row':task==='bind'}"><label v-if="task==='bind'" class="check"><input type="checkbox" :aria-label="tr('Select source {name}',{name:f.name})" :checked="pickerSelected(f)" :disabled="busy || !!importPlan || !eligibleSource(f)" @change="toggleSource(f)"></label><button type="button" :disabled="busy || !!importPlan || (!f.folder && (!mediaType(f.mime)||!f.id))" :class="{chosen:task==='bind'?pickerSelected(f):chosen?.id===f.id && !f.folder}" :aria-pressed="!f.folder?(task==='bind'?pickerSelected(f):chosen?.id===f.id):undefined" @click="f.folder?browseFiles(f.path,true):task==='bind'?toggleSource(f):(chosen=f,draft=f.name)"><md-ripple :disabled="busy || !!importPlan || (!f.folder && (!mediaType(f.mime)||!f.id))" /><Icon :name="f.folder?'folder':'image'" />{{f.name}}</button></li></ul><p v-if="task==='bind'" id="picker-count" role="status">{{tr("{count} selected",{count:sourceSelection.length})}}<template v-if="pickerSingle"> · {{tr('Selected: {name}',{name:chosen?.name})}}</template></p><p v-else-if="chosen">{{tr('Selected: {name}',{name:chosen.name})}}</p><p v-if="task==='bind' && sourceSelection.some(s=>s.folder)" class="field-help">{{tr("Review how each folder is added before importing.")}}</p></template>
+<section v-if="task==='bind' && importReview" class="import-review"><div class="import-review-heading"><md-icon-button v-if="!importWriting" id="import-back" type="button" :aria-label="tr('Back to source selection')" :data-tip="tr('Back to source selection')" :disabled="busy" @click="backToPicker"><Icon name="arrow_back" class="directional" /></md-icon-button><h3 id="import-review-heading" tabindex="-1">{{importPlan?tr('Review destinations'):tr('Folder choices')}}</h3></div><p class="import-target">{{tr('Destination: {folder}',{folder:importDestination})}}</p><template v-if="!importPlan"><p class="field-help">{{tr("Import contents here removes only the selected outer folder. Nested folders keep their structure.")}}</p><div class="import-review-list" @scroll="$event.target.scrollTop+$event.target.clientHeight>=$event.target.scrollHeight-24 && moreImportRows()"><div v-for="f in importFolders.slice(0,importReviewLimit)" :key="f.id" class="import-folder-choice"><span class="import-source-path">/{{f.path}}</span><md-outlined-select v-select-label :data-source-id="f.id" :label="'Add '+f.name" :value.prop="importModes[f.id] || 'keep'" :disabled="busy" menu-positioning="popover" @opening="selectOpening" @closing="selectClosing" @keydown.esc="selectEscape" @change="importModes[f.id]=$event.target.value;taskError=''"><md-select-option value="keep" :selected="!importModes[f.id] || importModes[f.id]==='keep'"><span slot="headline">{{tr("Keep folder")}}</span></md-select-option><md-select-option value="contents" :selected="importModes[f.id]==='contents'"><span slot="headline">{{tr("Import contents here")}}</span></md-select-option></md-outlined-select></div><md-text-button v-if="importFolders.length>importReviewLimit" type="button" :disabled="busy" @click="moreImportRows">{{tr("Show 25 more folders")}}</md-text-button></div><p v-if="importRoots.length>importFolders.length" class="field-help">{{tr("{count} selected file(s) also added here.",{count:importRoots.length-importFolders.length})}}</p><p v-if="sourceSelection.length>importRoots.length" class="field-help">{{tr("{count} selected descendant(s) follow their ancestor's choice.",{count:sourceSelection.length-importRoots.length})}}</p></template><template v-else><p id="import-plan-count" role="status">{{tr("{total} virtual reference(s) \u00b7 {saved} saved",{total:importTotal,saved:importSavedCount})}}</p><ul class="import-review-list import-preview" @scroll="$event.target.scrollTop+$event.target.clientHeight>=$event.target.scrollHeight-24 && moreImportRows()"><li v-for="entry in importPlan.entries.slice(0,importReviewLimit)" :key="entry.source.id"><Icon :name="entry.source.folder?'folder':'image'" /><span>{{entry.virtualPath}}</span></li></ul><md-text-button v-if="importPlan.entries.length>importReviewLimit" type="button" :disabled="busy" @click="moreImportRows">{{tr("Show 25 more destinations")}}</md-text-button><p v-if="importPlan.emptyFlattened" class="field-help">{{tr("{count} folder(s) have no supported contents to add.",{count:importPlan.emptyFlattened})}}</p><md-text-button v-if="!importWriting" id="import-edit" type="button" :disabled="busy" @click="editImportChoices">{{tr("Edit choices")}}</md-text-button></template><p class="field-help"> {{tr("Up to 1000 source entries per task. Closing or reloading ends this task; saved references remain. Originals stay in Nextcloud.")}}</p></section><div v-if="importProgress" id="import-progress" role="status"><md-linear-progress :indeterminate="importProgress.total===null" :value="importProgress.total?importProgress.done/importProgress.total:0" :aria-label="importProgress.stage+' references'" /><p>{{importProgress.stage}} {{importProgress.done}}<template v-if="importProgress.total!==null"> of {{importProgress.total}}</template> references…</p></div><p v-if="importPlan?.skipped.length" class="field-help">{{tr("{count} unsupported item(s) skipped.",{count:importPlan.skipped.length})}}</p></template>
 <label v-if="['folder','bucket','rename','bind','paste','token'].includes(task) && !(task==='paste'&&clipboard.length>1) && (task!=='bind'||(pickerSingle&&!importReview))" class="task-field">{{tr("{field} (required)",{field:tr(task==='token'?'Token name':'Name')})}}<input v-model="draft" required :disabled="busy || (task==='bind'&&!!importPlan)" autocomplete="off" :maxlength="task==='token'?100:255"></label>
 <md-outlined-select v-select-label v-if="task==='move'" id="move-destination" class="task-field" :label="tr('Destination folder')" :value.prop="destination" :disabled="busy" menu-positioning="popover" @opening="selectOpening" @closing="selectClosing" @keydown.esc="selectEscape" @change="destination=$event.target.value"><md-select-option v-for="d in destinations" :key="d.id" :value="d.id" :selected="destination===d.id"><span slot="headline">{{d.label}}</span></md-select-option></md-outlined-select>
 <template v-if="task==='token'"><label class="task-field">{{tr("Expires (required)")}}<input id="token-expiry" v-model="tokenExpiry" type="datetime-local" required :disabled="busy || !tokenBounds" :min="tokenBounds?localMinute(tokenBounds.min):undefined" :max="tokenBounds?localMinute(tokenBounds.max):undefined" step="60" aria-describedby="token-expiry-help" :aria-invalid="!!expiryError" @input="expiryError=''"><span id="token-expiry-help" class="field-help" :class="{error:expiryError}" :role="expiryError?'alert':undefined">{{tr(expiryError || expiryHelp)}}</span></label><md-outlined-select v-select-label id="token-boundary" class="task-field" :label="tr('Access boundary')" :value.prop="tokenBucket" :disabled="busy" menu-positioning="popover" @opening="selectOpening" @closing="selectClosing" @keydown.esc="selectEscape" @change="tokenBucket=$event.target.value"><md-select-option value="" :selected="!tokenBucket"><span slot="headline">{{tr("All my buckets and folders")}}</span></md-select-option><md-select-option v-for="b in buckets" :key="b.id" :value="b.id" :selected="tokenBucket===b.id"><span slot="headline">{{b.name}}</span></md-select-option></md-outlined-select><fieldset class="scope-options"><legend>{{tr("Permissions (choose at least one)")}}</legend><label v-for="scope in ['media:read','media:manage','media:delete','token:manage']" :key="scope"><input v-model="tokenScopes" type="checkbox" :value="scope" :disabled="busy || (scope==='token:manage' && !!tokenBucket)">{{scope}}</label></fieldset></template>
 <template v-if="task==='secret'"><p>{{tr("Copy this secret now. It will not be shown again after closing.")}}</p><code class="secret" tabindex="0" :aria-label="tr('API token secret')">{{secret}}</code><p v-if="copyFeedback" id="token-copy-feedback" class="field-help" role="status">{{tr(copyFeedback)}}</p></template>
 <p v-if="taskError" class="error" role="alert">{{tr(taskError)}}</p><div v-if="task!=='upload'" class="dialog-actions" :class="{'secret-actions':task==='secret'}"><md-text-button type="button" :disabled="busy && task!=='bind'" @click="closeTask">{{task==='bind'&&busy?tr('Stop'):task==='bind'&&importPlan?tr('Close'):task==='secret'?tr('Done'):tr('Cancel')}}</md-text-button><md-filled-button v-if="task==='secret'" id="copy-token-secret" type="button" :disabled="copying || busy" @click="copyTokenSecret"><Icon slot="icon" name="content_copy" />{{copying?tr('Copying…'):tr('Copy token')}}</md-filled-button><md-filled-button v-if="task!=='secret'" type="button" :disabled="busy || (task==='token'&&!tokenBounds) || (task==='move'&&!destinations.length) || (task==='bind'&&(!sourceSelection.length||fileLoading))" @click="task==='rotate'||task==='revoke'?tokenConfirm():submit()">{{task==='bind'?importButton:busy?tr('Saving…'):task==='manageBucket'?tr('Save changes'):task==='clearBucket'?tr('Clear contents'):task==='removeBucket'?tr('Remove bucket'):task==='remove'?tr('Remove links'):task==='revoke'?tr('Revoke'):task==='rotate'?tr('Rotate'):tr('Save')}}</md-filled-button></div>
-</form></dialog><div id="action-tooltip" class="action-tooltip" role="tooltip" hidden></div>
+</template></form></dialog><div id="action-tooltip" class="action-tooltip" role="tooltip" hidden></div>
 </div>
 </template>

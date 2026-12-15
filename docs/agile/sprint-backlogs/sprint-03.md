@@ -2,6 +2,18 @@
 
 Status: In progress. UI-03 is user-accepted. UI-09 uploads/previews are installed in 0.4.1, including the first-upload correction and success/location notification. Installed acceptance passed 26 upload/preview HTTP checks and 257 cache-enabled actual-Nextcloud browser checks. Broader sprint limits remain documented below. See [agent handoff](../../agent-handoff.md).
 
+## Toolbar Add label and order — 2026-12-15
+
+The 0.12.6 toolbar shows the localized Add label alongside other labeled actions and places Add immediately before Remove links. Compact mode uses the same icon-only treatment as the other commands. The English and Thai browser checks passed on installed Nextcloud 35.0.4. See [regression cases](../../software/09-feature-test-cases.md#0126-toolbar-add-label-and-order).
+
+## Add in the selection toolbar — 2026-12-15
+
+The 0.12.5 toolbar exposes Upload media, Add from Nextcloud and New folder through its Add button. It allocates space for Add first and retains overflow for reference commands. The installed Chromium check passed on Nextcloud 35.0.4, including a PNG upload with details open. The browser fixture passed 502 checks. See [regression cases](../../software/09-feature-test-cases.md#0125-add-in-the-selection-toolbar).
+
+## Desktop detail-pane actions — 2026-12-15
+
+The 0.12.4 candidate keeps Add and contextual actions in the object pane when desktop details is open. Renaming the inspected item refreshes its metadata. Moving it out of the current folder or removing its link clears that panel. The compact layout keeps the full-width details view. The focused installed Chromium run passed on Nextcloud 35.0.4, and the built-frontend fixture passed 487 checks. See [validation and remaining checks](../../software/09-feature-test-cases.md#0124-desktop-detail-pane-actions).
+
 ## Scope and dependency
 
 UI-09 approved storage requirement (2026-10-10): new uploads go to `Media Storage/YYYY-MM-DD/` within the authenticated account's Nextcloud files, with daily grouping and no hourly subdivision. Create directories only when needed and preserve existing files without overwrite. Bucket/folder placement remains virtual. Plugin reference operations must never move, rename or delete originals; users can manage originals themselves through Nextcloud later. Implementation and installed upload acceptance passed in 0.4.1. The user has separately accepted UI-03 navigation/restoration as working on their installation.

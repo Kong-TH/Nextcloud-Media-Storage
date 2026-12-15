@@ -59,8 +59,13 @@ export default class DesignOverlays {
  }
  bounds(){const r=this.root.getBoundingClientRect();return {left:Math.max(8,r.left+8),right:Math.min(innerWidth-8,r.right-8),top:Math.max(58,r.top+8),bottom:innerHeight-8};}
  place(element,trigger,above=false){
-  const bounds=this.bounds(),r=trigger.getBoundingClientRect();element.style.maxWidth=Math.max(0,bounds.right-bounds.left)+'px';
-  const box=element.getBoundingClientRect();let x=trigger.id==='fab'&&getComputedStyle(this.root).direction==='rtl'?r.left:r.right-box.width,y=above?r.top-box.height-8:r.bottom+8;
+  const bounds=this.bounds(),r=trigger.getBoundingClientRect();
+  if(element.id==='fab-menu'||element.id==='toolbar-menu'){
+   const pane=trigger.closest('main').getBoundingClientRect();
+   bounds.left=Math.max(bounds.left,pane.left+8);bounds.right=Math.min(bounds.right,pane.right-8);
+  }
+  element.style.maxWidth=Math.max(0,bounds.right-bounds.left)+'px';
+  const box=element.getBoundingClientRect();let x=element.id==='fab-menu'&&getComputedStyle(this.root).direction==='rtl'?r.left:r.right-box.width,y=above?r.top-box.height-8:r.bottom+8;
   if(y+box.height>bounds.bottom)y=r.top-box.height-8;
   element.style.left=Math.max(bounds.left,Math.min(x,bounds.right-box.width))+'px';element.style.top=Math.max(bounds.top,y)+'px';
  }
@@ -68,11 +73,11 @@ export default class DesignOverlays {
  position(){
   if(this.menu&&!this.available(this.menu.trigger)){const focused=this.menu.element.contains(document.activeElement);this.closeMenu(false);if(focused)document.getElementById('main').focus();}
   if(this.owner&&(!this.available(this.owner)||!this.owner.hasAttribute('data-tip')))this.hideTip();
-  if(this.menu)this.place(this.menu.element,this.menu.trigger,this.menu.trigger.id==='fab');this.positionTip();
+  if(this.menu)this.place(this.menu.element,this.menu.trigger,this.menu.element.id==='fab-menu');this.positionTip();
  }
  openMenu(element,trigger){
   if(this.menu?.element===element){this.closeMenu(true);return;}
-  this.closeMenu(false);this.hideTip(true);this.menu={element,trigger};element.hidden=false;trigger.setAttribute('aria-expanded','true');this.place(element,trigger,trigger.id==='fab');element.querySelector('[role=menuitem]:not([hidden])')?.focus();
+  this.closeMenu(false);this.hideTip(true);this.menu={element,trigger};element.hidden=false;trigger.setAttribute('aria-expanded','true');this.place(element,trigger,element.id==='fab-menu');element.querySelector('[role=menuitem]:not([hidden])')?.focus();
  }
  closeMenu(restore=false){
   if(!this.menu)return;const {element,trigger}=this.menu;this.menu=null;
