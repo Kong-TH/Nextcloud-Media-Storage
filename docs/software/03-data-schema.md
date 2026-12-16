@@ -87,3 +87,7 @@ Keep prepared choices and completed entry mapping locked after writes begin; Ret
 ## Settings storage (0.12.0)
 
 Settings use Nextcloud configuration. The per-user Media Storage `preferences` value stores language, accent palette, starting bucket, page size, default sort and thumbnail preference. The app-level `token_policy` value stores issuance policy. Existing token rows continue to store the secret verifier. Settings require no Media Storage database migration.
+
+## 0.13.0 multi-destination additions
+
+The client coordinates one upload and additional session import-entry writes, or separate import plans per selected destination. Each destination uses an independent stable request UUID and remembers confirmed reference IDs for retry within that open task. Existing owner, source/destination and CSRF validation applies to each request. No bulk transaction, public route, API contract change or database migration is introduced. Originals remain additive and virtual removal retains physical files. Task state is memory-only. See [the feature contract and cases](../release/0.13.0-multi-destination.md).

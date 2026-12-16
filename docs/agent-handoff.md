@@ -1,13 +1,49 @@
 ## Remind the owner about open work before starting a new task
 
-Before starting a new feature or expanding scope, check this handoff, the [product backlog](agile/01-product-backlog.md), the sprint notes and current Git status. Tell the owner which earlier tasks are still open and what remains for each. Point out any unfinished implementation or acceptance work that the new task would postpone. If the owner chooses to proceed with the new work, record the deferred items so they stay visible in the next handoff. When the app version changes, synchronize the app metadata and template, npm package and lockfile, and changelog.
+Before starting a new feature or expanding scope, check this handoff, the [product backlog](agile/01-product-backlog.md), the sprint notes and current Git status. Tell the owner which earlier tasks are still open and what remains for each. Point out any unfinished implementation or acceptance work that the new task would postpone. If the owner chooses to proceed with the new work, record the deferred items so they stay visible in the next handoff. Use the [versioning policy](manual/versioning.md) for development build labels and synchronized public target updates.
 
 Open work at this checkpoint:
 
 - **Sprints 01–02:** Live shared and external mount coverage, including ambiguous file bindings, and a review of concurrent account deletion, uploads and token issuance.
 - **Sprint 03:** Physical mobile and keyboard acceptance, browser zoom and contrast across UI states.
 - **Sprint 05:** [US-MS-08 production acceptance](agile/user-stories/US-MS-08.md), including Snap/MySQL upgrade and backup/restore, proxy and logging checks, and deployment-specific load and recovery tests.
-- **Current work:** The 0.12.6 candidate uses the same Material variant for Add as for the other toolbar actions and places Add before Remove links. The 0.12.5 creation menu and 0.12.4 desktop details and starting-bucket changes remain included. Production deployment is pending.
+- **Current work:** Continue the 0.13.0 multi-destination candidate on `feature/multi-folder-0.13`. Local UI/model validation and 382 exact-archive HTTP checks pass; installed new-dialog browser acceptance remains pending. Released 0.12.6 remains the integration baseline. App Store/production deployment of this candidate is not verified.
+
+## 0.13.0 publication candidate
+
+The release candidate is packaged locally with the latest picker, documentation, and screenshot metadata. Build, seven frontend test files, 69 archive checks, and four release metadata checks passed. GitHub had no `v0.13.0` tag at the check. The feature branch is the intended source for the candidate. GitHub's existing workflow can publish on a push of the stable tag. See the [candidate archive and evidence](release/0.13.0-multi-destination.md#publication-candidate--2026-12-16).
+
+## Development and release numbering
+
+The owner approved separate development build numbers and public release versions. Keep the upcoming public target fixed while preview builds advance through `X.Y.Z-dev.N`. The `0.13.3-dev.1` sequence was an example based on a hypothetical public `0.13.2`. The current multi-folder target remains `0.13.0`. This checkpoint updates project instructions. Preview build counter automation and publication workflow changes are separate work. See the [versioning policy](manual/versioning.md).
+
+## Destination picker redesign — 2026-12-16
+
+The destination picker opens with all candidate folders checked. A single select-all toggle clears or restores the selection. Cancel, Use current folder, and Use selected folders are direct Material actions. The selected-folders action is disabled when the list is unchecked. Build and seven frontend test files passed. Chromium fixture command `node tests/frontend/browser.mjs --destinations-only` passed 70 checks and 105 CSRF-backed requests at 390 and 1440 px. Coverage includes initial selection, keyboard toggle, row clicks, empty selection, cancellation, and retry. The compact render was inspected. The local Nextcloud preview serves the updated 0.13.0 assets. Installed browser interaction remains pending.
+
+The owner asked to retain `0.13.0` while updating the public-facing README, unreleased changelog, and [user guide](manual/user-guide.md#add-media-to-several-folders) for the new feature.
+
+## Local preview and commit approval
+
+A dedicated loopback preview at http://127.0.0.1:18118 served Nextcloud 35.0.4 and the exact Media Storage 0.13.0 archive. The signed-in app page reported 0.13.0. The owner replied that the preview was satisfactory and authorized a local commit while deferring release. This records the owner's feedback and the signed-in smoke check. A scripted end-to-end run of the destination dialog on installed Nextcloud remains pending.
+
+## Multi-destination continuation — 2026-12-15
+
+The owner asked to resume the separated 0.13 work. Checked out `feature/multi-folder-0.13` from preserved `bf8b211` and merged dev's released 0.12.6 baseline in `a6c15a7`, preserving feature and release history. Do not work on local main or treat historical main-commit notes below as current Git evidence. Local remote tracking subsequently advanced to `a6c15a7` with an `update by push` reflog entry from another process; this continuation did not issue a push command. The owner approved a local feature commit and asked to defer release.
+
+Implemented the missing UploadPanel multi-target flow: upload one physical original, create additional references using independent stable import UUIDs, retain confirmed results after response loss/Stop and retry without another original. Added destination-mode Material radios and Thai labels, aggregate source-import previews/counts, and 1000 total-reference limits. The focused folder-preview test caught a missing target name in prepared plans; preserving it fixed the rendered labels. No schema/API endpoint change. Current version remains the unreleased MINOR 0.13.0 consistently across app metadata/template/npm/lock/changelog.
+
+Validation: seven frontend test files, local 19 import + 69 baseline and 46 upload + baseline checks, 69 archive checks, **52 focused browser fixture checks / 105 CSRF-backed requests** and **555 full browser fixture checks / 1170 requests** pass. Chromium keyboard ArrowDown/Escape, 390/1440 px destination renders, partial/lost-response retries, nested folder destinations and the combined limit were exercised; desktop/compact screenshots were visually inspected. No connected Playground session was available. Actual installed new-dialog browser acceptance remains pending; the visual evidence is from the built-frontend HTTP fixture, not intercepted or installed assets. See [the feature report](release/0.13.0-multi-destination.md) for inputs, expected outcomes and reproduction commands.
+
+The archive tested before the destination picker redesign had SHA-256 `dfb66186dfe0a182ee3f9f97510b935268ea296d4d7f74ff2d081de6f54d362b`. Exact-archive acceptance on isolated Nextcloud 35.0.4 / PHP 8.4.28 / SQLite passed **382 HTTP checks**: imports 35, uploads 26, integration 130, temporary access 76, paging 30, path media 60, Settings 25. Fixture/account/original cleanup succeeded. No fresh streaming-policy HTTP suite or production deployment is claimed.
+
+Earlier open Sprints 01–02 mount/deletion races, Sprint 03 physical mobile/keyboard/zoom/contrast and US-MS-08 production Snap/MySQL/proxy/load/recovery acceptance remain deferred by the owner's request to resume this feature. Do not mark them complete from local fixture or SQLite evidence.
+
+## Release and next work — 2026-12-15
+
+GitHub Release [v0.12.6](https://github.com/Kong-TH/Nextcloud-Media-Storage/releases/tag/v0.12.6) is published with archive and checksum assets. The archive digest is `2791936d159b63b4d622bc08e0f5309f46222d6698048b1e3b13fbd3362d4ac0`, matching the local package. The release points to `fce7db5` on dev. Local main remains at `cf67a46`; verify the intended integration before changing it.
+
+The unfinished multi-folder destination feature is preserved at `bf8b211` on `feature/multi-folder-0.13`. At that checkpoint the branch and dev each had one unique commit after their common ancestor. The continuation above integrates both histories and supersedes that checkpoint's pending implementation notes.
 
 ## Toolbar Add label and order — 2026-12-15
 

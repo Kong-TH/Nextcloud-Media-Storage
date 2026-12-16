@@ -15,6 +15,9 @@ The workflow must be pushed to the GitHub repository, not only to self-hosted Gi
 
 Main pushes and the manual route create the tag automatically; it does not bump metadata or create a version-changing commit. Version authority is `appinfo/info.xml`, synchronized with `package.json` and both root versions in `package-lock.json`. Existing packaging validates agreement. The app currently supports stable three-part versions only; prerelease/build-metadata tags are rejected rather than misrepresented as stable releases.
 
+Use the [project versioning policy](versioning.md) for the public target and separate development build counters. Development labels never become public release tags. Publication triggers below describe the current workflow. A push to `main` can publish, so obtain release authorization before taking an action that starts publication.
+
+
 For the first release of current 0.8.0 source, push the workflow change to main (or use Run workflow) if `v0.8.0` does not exist. For later releases, prepare and review an appropriate SemVer change in the metadata and changelog first. A new app feature normally needs a minor bump; a compatible bug fix needs a patch bump. CI tooling here leaves app 0.8.0 unchanged and does not claim a new runtime feature/version.
 
 Manual runs are limited to the repository's default branch. Direct tag push can publish other commits deliberately; protect release tag patterns and restrict maintainers accordingly. Do not mirror remote tags destructively.

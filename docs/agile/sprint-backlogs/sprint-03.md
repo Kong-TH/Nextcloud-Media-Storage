@@ -2,6 +2,14 @@
 
 Status: In progress. UI-03 is user-accepted. UI-09 uploads/previews are installed in 0.4.1, including the first-upload correction and success/location notification. Installed acceptance passed 26 upload/preview HTTP checks and 257 cache-enabled actual-Nextcloud browser checks. Broader sprint limits remain documented below. See [agent handoff](../../agent-handoff.md).
 
+## Multi-destination additions — 0.13.0 candidate, 2026-12-15
+
+Resumed preserved branch `feature/multi-folder-0.13`, integrating released dev baseline in `a6c15a7`. Toolbar Upload/Add from Nextcloud can target the current folder or selected virtual folders. Upload stores one original, with stable retry identities for additional links; source import plans retain destination names and independent confirmed maps. The initial implementation used Material radios. The final destination picker uses folder checkboxes and direct Material buttons within the scoped dialog. No schema or endpoint change. Seven model test files, 69 archive checks, PHP import/upload regression and 52 focused / 555 combined browser fixture checks pass, including keyboard, 390 px layout, partial errors and nested target trees. The exact archive before the picker redesign passed 382 HTTP checks on isolated Nextcloud 35.0.4 / PHP 8.4.28 / SQLite, with cleanup. Case inputs and commands are in [the feature report](../../release/0.13.0-multi-destination.md). Installed dialog browser acceptance, real-device/zoom/contrast and the older mount/lifecycle/production gates remain open. No dev/main integration or release of 0.13.0 is included.
+
+The owner approved a local 0.13.0 commit after trying the preview on port 18118 and asked to defer release. The signed-in smoke check confirmed Nextcloud 35.0.4 and Media Storage 0.13.0.
+
+The destination picker opens with all candidate folders checked. A single select-all toggle clears or restores the selection. Cancel, Use current folder, and Use selected folders are direct Material actions. The selected-folders action is disabled when the list is unchecked. Build and seven frontend test files passed. Chromium fixture command `node tests/frontend/browser.mjs --destinations-only` passed 70 checks and 105 CSRF-backed requests at 390 and 1440 px. Coverage includes initial selection, keyboard toggle, row clicks, empty selection, cancellation, and retry. The compact render was inspected. The local Nextcloud preview serves the updated 0.13.0 assets. Installed browser interaction remains pending.
+
 ## Toolbar Add label and order — 2026-12-15
 
 The 0.12.6 toolbar shows the localized Add label alongside other labeled actions and places Add immediately before Remove links. Compact mode uses the same icon-only treatment as the other commands. The English and Thai browser checks passed on installed Nextcloud 35.0.4. See [regression cases](../../software/09-feature-test-cases.md#0126-toolbar-add-label-and-order).

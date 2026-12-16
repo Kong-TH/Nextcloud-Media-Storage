@@ -10,6 +10,8 @@ This documentation uses the organizational structure of `tiktok-live-sandbox-gam
 - [Portable home continuation](manual/home-handoff.md)
 - [Project overview](project-overview.md)
 - [Changelog](changelog.md)
+- [Development and public release versions](manual/versioning.md)
+- [0.13.0 multi-destination candidate](release/0.13.0-multi-destination.md)
 - [Nextcloud 35 compatibility](release/0.9.0-compatibility.md)
 
 ## Agile delivery

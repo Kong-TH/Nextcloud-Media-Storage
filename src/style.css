@@ -556,3 +556,20 @@
 #media-design .palette-option:focus-within label {outline:2px solid var(--primary);outline-offset:2px;}
 #media-design .palette-option md-radio:disabled + label {cursor:default;opacity:.55;}
 #media-design .palette-swatches {height:32px;border-radius:6px;background:linear-gradient(90deg,var(--palette-strong) 50%,var(--palette-soft) 50%);}
+
+#media-design #task .destination-row { margin: 0; padding: 0; cursor: pointer; }
+#media-design .destination-folder {
+ position: relative;
+ isolation: isolate;
+ display: flex;
+ flex: 1;
+ align-items: center;
+ gap: 12px;
+ min-inline-size: 0;
+ min-block-size: 48px;
+ padding-inline: 16px;
+ border-radius: 12px;
+ overflow-wrap: anywhere;
+}
+#media-design .destination-folder.chosen { background: var(--secondary); }
+#media-design .destination-folder md-icon { flex-shrink: 0; }

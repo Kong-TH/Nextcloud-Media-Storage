@@ -13,6 +13,21 @@ Use **+** beside **Buckets** to create a separate collection. Within a bucket, c
 - **From Nextcloud Files:** Open the destination in Media Storage, choose **Add → Add from Nextcloud**, and select files or folders. For a folder named `Demo Album`, choose **Keep folder** to create `/Demo Album/photo.jpg`. Choose **Import contents here** to place `photo.jpg` directly in the destination. Nested folders keep their structure. Review the destination paths before confirming.
 - **From your device:** Choose **Add → Upload media**, select an image or video, confirm its display name, and complete the upload. The app stores the original under `Media Storage/YYYY-MM-DD/` in Nextcloud Files. Use **Open folder in Nextcloud** in the completion message to find it again.
 
+## Add media to several folders
+
+This workflow is available in the 0.13.0 candidate.
+
+![Add from Nextcloud showing Documents and Photos checked, with actions to use the current folder or the selected folders](../../assets/screenshot/multi-folder-destinations.png)
+
+1. In the Media Storage object list, tick the virtual folders you want to use as destinations. Open **Add** in the selection toolbar and choose **Upload media** to pick a file from your device or **Add from Nextcloud** to pick existing files and folders.
+2. The destination picker opens with every listed folder checked. Untick individual rows to narrow the selection. The control above the list clears or selects all folders. The count below the list shows how many are checked.
+3. Choose **Use selected folders** to continue with the checked folders, **Use current folder** to add media where you are browsing, or **Cancel** to close the picker. If you clear every checkbox, **Use selected folders** is disabled and **Use current folder** remains available.
+4. Choose your source media and complete the task. For folders imported from Nextcloud Files, **Keep folder** and **Import contents here** apply to every destination. Review the destination paths before confirming.
+
+An upload stores one original under `Media Storage/YYYY-MM-DD/` in your Nextcloud Files and adds a reference in each chosen virtual folder. **Open folder in Nextcloud** takes you to the original's containing folder. An import from Nextcloud Files references existing originals. A task can create up to 1,000 references across all destinations.
+
+If an operation stops partway through, the saved references remain. Use the retry action in the open dialog to continue. Once the upload is confirmed, retrying the remaining references does not upload the original again. Closing or reloading ends the task and clears its retry state.
+
 ## Inspect, move or remove a reference
 
 Open the information button beside a media item to preview it and inspect its bucket, virtual path and original file. Choose **Copy virtual path** to get the exact spelling for an API request. If the original is unavailable, use **Rebind** to choose an accessible replacement.
