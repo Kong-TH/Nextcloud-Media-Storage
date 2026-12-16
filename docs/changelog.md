@@ -2,11 +2,11 @@
 
 ## 0.13.0 — Multi-destination additions, unreleased
 
-- Choose the current folder or a subset of selected virtual folders for toolbar Upload and Add from Nextcloud.
+- Add media to multiple selected virtual folders from the selection toolbar with **Upload media** or **Add from Nextcloud**. The destination picker opens with every folder checked. Use the select-all toggle or individual checkboxes, then choose **Use selected folders** or **Use current folder**.
 - Upload the physical original once and add independently retryable references to additional destinations, with partial progress and Stop/Close feedback.
 - Apply source import choices across all destinations with aggregate counts, destination previews and separate retry identities.
 - Keep the existing per-account storage and server authorization boundaries; no new schema or API endpoint.
-- Minor version for new backward-compatible destination selection functionality. See [validation](release/0.13.0-multi-destination.md).
+- See the [user guide](manual/user-guide.md#add-media-to-several-folders) and [validation report](release/0.13.0-multi-destination.md).
 
 ## 0.12.6 — Toolbar Add label and order, 2026-12-15
 

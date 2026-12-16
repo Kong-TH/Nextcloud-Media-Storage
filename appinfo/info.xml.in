@@ -71,6 +71,7 @@ A JSON response containing `nodes` confirms the listing reached Media Storage. A
     <screenshot>https://lh3.googleusercontent.com/pw/AP1GczNy4LpqaNkbegqLNn3q_koebmJmsH52CkbLGuG_a3_dvUTDeC0z-0rm8K8emIqLMXCe_d2tVEMhiNKLBCDiOIJxtFCZrcMCNtWMmMSUfJ1bCPLE1Fk=w2400</screenshot>
     <screenshot>https://lh3.googleusercontent.com/pw/AP1GczP39uwb4LnE0r9xkFJfCM6cZZ1ar_qDioK_E1wuV3zXp1uLDFRIz5Y1CpbLc_6GyN_T3huPLzoT8p9qbkebXWz59vjTUgEh5AKhLfbnaAUf0xngszE=w2400</screenshot>
     <screenshot>https://lh3.googleusercontent.com/pw/AP1GczMvdAyyfy9LmLwgNs_3y_aPweaPaJTd2BXF5GE8Q0KAAk9ifXIWVKCQqBc7ssECGw0izWp71jPErzNuS4derOXG_ak7H7BBgybYoY6r9lFRfUfMPnQ=w2400</screenshot>
+    <screenshot>https://lh3.googleusercontent.com/pw/AP1GczOiZHJ6aPN6tK4P7jAYykqcPDyMfUonVvEvB7cdAoyDZYVZ7jBfWZTC4Pqncd1TyT9_D-brt0pq1iW4_9E0HpOgnBVe5PlY1mb6zSzmI_ParWD1Y8Y=w2400</screenshot>
     <dependencies><php min-version="8.2"/><nextcloud min-version="34" max-version="35"/></dependencies>
     <navigations><navigation><name>Media Storage</name><route>mediastorage.page.index</route><icon>app.svg</icon><order>20</order></navigation></navigations>
 </info>

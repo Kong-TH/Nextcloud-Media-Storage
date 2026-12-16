@@ -13,6 +13,21 @@ Use **+** beside **Buckets** to create a separate collection. Within a bucket, c
 - **From Nextcloud Files:** Open the destination in Media Storage, choose **Add → Add from Nextcloud**, and select files or folders. For a folder named `Demo Album`, choose **Keep folder** to create `/Demo Album/photo.jpg`. Choose **Import contents here** to place `photo.jpg` directly in the destination. Nested folders keep their structure. Review the destination paths before confirming.
 - **From your device:** Choose **Add → Upload media**, select an image or video, confirm its display name, and complete the upload. The app stores the original under `Media Storage/YYYY-MM-DD/` in Nextcloud Files. Use **Open folder in Nextcloud** in the completion message to find it again.
 
+## Add media to several folders
+
+This workflow is available in the 0.13.0 candidate.
+
+![Add from Nextcloud showing Documents and Photos checked, with actions to use the current folder or the selected folders](../../assets/screenshot/multi-folder-destinations.png)
+
+1. In the Media Storage object list, tick the virtual folders you want to use as destinations. Open **Add** in the selection toolbar and choose **Upload media** to pick a file from your device or **Add from Nextcloud** to pick existing files and folders.
+2. The destination picker opens with every listed folder checked. Untick individual rows to narrow the selection. The control above the list clears or selects all folders. The count below the list shows how many are checked.
+3. Choose **Use selected folders** to continue with the checked folders, **Use current folder** to add media where you are browsing, or **Cancel** to close the picker. If you clear every checkbox, **Use selected folders** is disabled and **Use current folder** remains available.
+4. Choose your source media and complete the task. For folders imported from Nextcloud Files, **Keep folder** and **Import contents here** apply to every destination. Review the destination paths before confirming.
+
+An upload stores one original under `Media Storage/YYYY-MM-DD/` in your Nextcloud Files and adds a reference in each chosen virtual folder. **Open folder in Nextcloud** takes you to the original's containing folder. An import from Nextcloud Files references existing originals. A task can create up to 1,000 references across all destinations.
+
+If an operation stops partway through, the saved references remain. Use the retry action in the open dialog to continue. Once the upload is confirmed, retrying the remaining references does not upload the original again. Closing or reloading ends the task and clears its retry state.
+
 ## Inspect, move or remove a reference
 
 Open the information button beside a media item to preview it and inspect its bucket, virtual path and original file. Choose **Copy virtual path** to get the exact spelling for an API request. If the original is unavailable, use **Rebind** to choose an accessible replacement.
@@ -60,11 +75,3 @@ A JSON response containing `nodes` confirms the listing reached Media Storage. A
 Open **Settings** in Media Storage. **Preferences** selects the app language, starting bucket and accent color. Choose a swatch to preview the color and save to keep it for your account. Open **Object display** for batch size, default sort and thumbnail preferences. Bookmarked locations retain their bucket and sort.
 
 Nextcloud administrators can open **API token policy** to set the secret length and expiry defaults for new tokens. Changes to secret length apply to future issuance and rotation. Existing tokens keep their original secret and expiration.
-
-## Add files to several folders (0.13.0 candidate)
-
-Select the destination virtual folders in the object list, open **Add** in the selection toolbar, and choose **Upload media** or **Add from Nextcloud**. All selected folders start checked. Clear individual checkboxes or use the select-all toggle to change the list. Choose **Use selected folders** to proceed with the checked folders, or **Use current folder** to add files where you are browsing.
-
-An upload stores one original and adds links to that original in the chosen destinations. If some destinations fail, Retry continues the same open task without uploading the confirmed original again. Stop keeps already saved results. Closing/reloading ends the task; it does not remove saved links or originals. The completion notice can open the containing location in Nextcloud Files.
-
-Existing-file imports use the same source selection and folder keep/contents choices for each destination. Review lists every destination tree. A task may create up to 1000 references across all destinations. If a later destination becomes unavailable or conflicts with an existing name, earlier saved references remain. New folder continues to create in the current folder.
