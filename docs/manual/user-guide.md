@@ -63,7 +63,7 @@ Nextcloud administrators can open **API token policy** to set the secret length 
 
 ## Add files to several folders (0.13.0 candidate)
 
-Select the destination virtual folders in the object list, open **Add** in the selection toolbar, and choose **Upload media** or **Add from Nextcloud**. Choose **Current folder** or **Selected folders**. In Selected folders, tick the destinations you want or choose **Select all folders**, then Continue.
+Select the destination virtual folders in the object list, open **Add** in the selection toolbar, and choose **Upload media** or **Add from Nextcloud**. All selected folders start checked. Clear individual checkboxes or use the select-all toggle to change the list. Choose **Use selected folders** to proceed with the checked folders, or **Use current folder** to add files where you are browsing.
 
 An upload stores one original and adds links to that original in the chosen destinations. If some destinations fail, Retry continues the same open task without uploading the confirmed original again. Stop keeps already saved results. Closing/reloading ends the task; it does not remove saved links or originals. The completion notice can open the containing location in Nextcloud Files.
 

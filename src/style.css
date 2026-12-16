@@ -557,10 +557,19 @@
 #media-design .palette-option md-radio:disabled + label {cursor:default;opacity:.55;}
 #media-design .palette-swatches {height:32px;border-radius:6px;background:linear-gradient(90deg,var(--palette-strong) 50%,var(--palette-soft) 50%);}
 
-/* The destination choice reuses the task dialog rather than stacking another modal. */
-#media-design .add-destinations { margin: 0; padding: 0; min-inline-size: 0; }
-#media-design .add-destinations > label { display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 0; }
-#media-design .add-destinations md-radio { flex: 0 0 auto; }
-#media-design .add-destination-list { max-block-size: min(35dvh, 280px); overflow: auto; }
-#media-design .add-destination-list label { display: flex; align-items: center; gap: 12px; min-block-size: 48px; padding: 0; overflow-wrap: anywhere; }
-#media-design .add-destination-list input { margin: 0; flex: 0 0 auto; }
+#media-design #task .destination-row { margin: 0; padding: 0; cursor: pointer; }
+#media-design .destination-folder {
+ position: relative;
+ isolation: isolate;
+ display: flex;
+ flex: 1;
+ align-items: center;
+ gap: 12px;
+ min-inline-size: 0;
+ min-block-size: 48px;
+ padding-inline: 16px;
+ border-radius: 12px;
+ overflow-wrap: anywhere;
+}
+#media-design .destination-folder.chosen { background: var(--secondary); }
+#media-design .destination-folder md-icon { flex-shrink: 0; }

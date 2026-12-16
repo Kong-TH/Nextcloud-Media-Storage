@@ -8,6 +8,8 @@ Resumed preserved branch `feature/multi-folder-0.13`, integrating released dev b
 
 The owner approved a local 0.13.0 commit after trying the preview on port 18118 and asked to defer release. The signed-in smoke check confirmed Nextcloud 35.0.4 and Media Storage 0.13.0.
 
+The destination picker opens with all candidate folders checked. A single select-all toggle clears or restores the selection. Cancel, Use current folder, and Use selected folders are direct Material actions. The selected-folders action is disabled when the list is unchecked. Build and seven frontend test files passed. Chromium fixture command `node tests/frontend/browser.mjs --destinations-only` passed 70 checks and 105 CSRF-backed requests at 390 and 1440 px. Coverage includes initial selection, keyboard toggle, row clicks, empty selection, cancellation, and retry. The compact render was inspected. The local Nextcloud preview serves the updated 0.13.0 assets. Installed browser interaction remains pending.
+
 ## Toolbar Add label and order — 2026-12-15
 
 The 0.12.6 toolbar shows the localized Add label alongside other labeled actions and places Add immediately before Remove links. Compact mode uses the same icon-only treatment as the other commands. The English and Thai browser checks passed on installed Nextcloud 35.0.4. See [regression cases](../../software/09-feature-test-cases.md#0126-toolbar-add-label-and-order).

@@ -51,7 +51,8 @@ const detailFields=computed(()=>{
  return fields
 })
 const task=ref(null),draft=ref(''),taskError=ref(''),destinations=ref([]),destination=ref(''),files=ref([]),filePath=ref(''),fileLoading=ref(false),chosen=ref(null),fileError=ref('')
-const destinationChoices=ref([]),checkedDestinations=ref([]),addTargets=ref([]),choosingDestination=ref(false),destinationMode=ref('current')
+const destinationChoices=ref([]),checkedDestinations=ref([]),addTargets=ref([]),choosingDestination=ref(false)
+const allDestinationsChecked=computed(()=>destinationChoices.value.length>0&&checkedDestinations.value.length===destinationChoices.value.length)
 const extraUploadParents=computed(()=>addTargets.value.slice(1).map(target=>target.id))
 const sourceSelection=ref([]),importPlan=ref(null),importProgress=ref(null),importReview=ref(false),importModes=ref({}),importWriting=ref(false),importReviewLimit=ref(25)
 const importTargets=ref([])
@@ -354,9 +355,12 @@ async function addTask(kind){
  const folders=selectedNodes.value.filter(node=>node.node_type==='folder').map(({id,name})=>({id,name}))
  return startTask(kind,trigger,folders)
 }
-async function chooseAddDestinations(){
+function toggleAllDestinations(){
+ checkedDestinations.value=allDestinationsChecked.value?[]:destinationChoices.value.map(folder=>folder.id)
+}
+async function chooseAddDestinations(useCurrent){
  if(busy.value||!choosingDestination.value)return
- const targets=destinationMode.value==='current'
+ const targets=useCurrent
   ?[{id:destination.value,name:currentFolderLabel.value}]
   :destinationChoices.value.filter(folder=>checkedDestinations.value.includes(folder.id))
  if(!targets.length)return
@@ -446,7 +450,9 @@ async function folderChoices(){
 async function startTask(kind,owner=document.activeElement,folders=[]){
  if(busy.value||loading.value)return
  selectionMenu.value?.close();taskTrigger=owner;overlays?.closeMenu();overlays?.hideTip(true);draft.value='';taskError.value='';chosen.value=null;secret.value='';copyFeedback.value='';expiryError.value='';tokenBounds.value=null;fileError.value='';sourceSelection.value=[];importPlan.value=null;importProgress.value=null;importReview.value=false;importModes.value={};importWriting.value=false;importReviewLimit.value=25;importTargets.value=[];task.value=kind
- destinationChoices.value=folders;checkedDestinations.value=[];destinationMode.value='current';addTargets.value=[];choosingDestination.value=folders.length>0
+ destinationChoices.value=folders
+ checkedDestinations.value=folders.map(folder=>folder.id)
+ addTargets.value=[];choosingDestination.value=folders.length>0
  if(kind==='manageBucket')draft.value=managedBucket.value.name
  if(kind==='rename')draft.value=selectedNodes.value[0]?.name??''
  if(kind==='paste')draft.value=clipboard.value.length===1?clipboard.value[0].name:''
@@ -502,7 +508,7 @@ function taskClosed(){fileAbort?.abort();sourceSelection.value=[];importPlan.val
 async function uploadDone(node){busy.value=false;clearSelection();uploadedNode.value=node;taskDialog.value.close();await load()}
 function dismissUploadNotice(){uploadedNode.value=null;nextTick(()=>main.value?.focus({preventScroll:true}))}
 async function submit(){
- if(choosingDestination.value){await chooseAddDestinations();return}
+ if(choosingDestination.value)return
  if(task.value==='upload')return
  if(busy.value)return;const kind=task.value;taskError.value=''
  if(kind==='bind'){await importSources();return}
@@ -677,23 +683,33 @@ onBeforeUnmount(()=>{importAbort?.abort();clearInterval(tokenClockTimer);clearTi
 </div>
 <div id="fab-menu" class="action-menu" role="menu" :aria-label="tr('Add to this folder')" hidden><button role="menuitem" tabindex="-1" :data-tip="tr('Upload an image or video from your device')" @click="addTask('upload')"><md-ripple :disabled="busy || loading" /><Icon name="add" />{{tr("Upload media")}}</button><button role="menuitem" tabindex="-1" :data-tip="tr('Reference an existing Nextcloud file')" @click="addTask('bind')"><md-ripple :disabled="busy || loading" /><Icon name="add" />{{tr("Add from Nextcloud")}}</button><button role="menuitem" tabindex="-1" :data-tip="tr('Create a virtual folder')" @click="addTask('folder')"><md-ripple :disabled="busy || loading" /><Icon name="folder" />{{tr("New folder")}}</button></div>
 <div id="toolbar-menu" class="action-menu" role="menu" :aria-label="tr('More virtual reference actions')" hidden><button v-for="a in overflow" :key="a.id" role="menuitem" tabindex="-1" :aria-disabled="disabled(a.id)" :data-tip="tr(a.tip)" :class="{danger:a.id==='remove'}" @click="action(a.id,$event)"><md-ripple :disabled="disabled(a.id)" /><Icon :name="a.icon" />{{tr(a.label)}}</button></div>
-<dialog id="task" ref="taskDialog" :class="{'upload-task':task==='upload'&&!choosingDestination}" :aria-label="tr(titles[task])" @close="taskClosed" @cancel="bucketCancel($event)" @keydown.esc="taskEscape"><form @submit.prevent="choosingDestination?chooseAddDestinations():task==='rotate'||task==='revoke'?tokenConfirm():submit()">
+<dialog id="task" ref="taskDialog" :class="{'upload-task':task==='upload'&&!choosingDestination}" :aria-label="tr(titles[task])" @close="taskClosed" @cancel="bucketCancel($event)" @keydown.esc="taskEscape"><form @submit.prevent="task==='rotate'||task==='revoke'?tokenConfirm():submit()">
 <h2 id="task-heading" tabindex="-1">{{tr(titles[task])}}</h2>
 <template v-if="choosingDestination">
- <fieldset class="scope-options add-destinations">
-  <legend>{{tr('Add files to')}}</legend>
-  <label><md-radio id="add-destination-current" name="destination-mode" value="current" :checked="destinationMode==='current'" @change="destinationMode='current'" />{{tr('Current folder: {folder}',{folder:currentFolderLabel})}}</label>
-  <label><md-radio id="add-destination-selected" name="destination-mode" value="selected" :checked="destinationMode==='selected'" @change="destinationMode='selected'" />{{tr('Selected folders')}}</label>
-  <template v-if="destinationMode==='selected'">
-   <md-text-button id="select-add-destinations" type="button" @click="checkedDestinations=destinationChoices.map(folder=>folder.id)">{{tr('Select all folders')}}</md-text-button>
-   <div class="add-destination-list">
-    <label v-for="folder in destinationChoices" :key="folder.id"><input v-model="checkedDestinations" type="checkbox" :value="folder.id">{{folder.name}}</label>
-   </div>
-  </template>
- </fieldset>
+ <div class="picker-navigation">
+  <md-icon-button id="select-add-destinations" type="button"
+   :aria-label="tr('Select all folders')" :aria-pressed="allDestinationsChecked"
+   :data-tip="tr(allDestinationsChecked?'Deselect all folders':'Select all folders')" @click="toggleAllDestinations">
+   <Icon :name="allDestinationsChecked?'check':'select_all'" />
+  </md-icon-button>
+  <span id="destination-list-label" class="picker-location">{{tr('Selected folders')}}</span>
+ </div>
+ <ul class="file-picker add-destination-list" aria-labelledby="destination-list-label">
+  <li v-for="folder in destinationChoices" :key="folder.id">
+   <label class="picker-multi-row destination-row">
+    <span class="check"><input v-model="checkedDestinations" type="checkbox" :value="folder.id"></span>
+    <span class="destination-folder" :class="{chosen:checkedDestinations.includes(folder.id)}">
+     <md-ripple />
+     <Icon name="folder" />{{folder.name}}
+    </span>
+   </label>
+  </li>
+ </ul>
+ <p role="status">{{tr('{count} selected',{count:checkedDestinations.length})}}</p>
  <div class="dialog-actions">
   <md-text-button type="button" @click="closeTask">{{tr('Cancel')}}</md-text-button>
-  <md-filled-button id="confirm-add-destinations" type="button" :disabled="destinationMode==='selected'&&!checkedDestinations.length" @click="chooseAddDestinations">{{tr('Continue')}}</md-filled-button>
+  <md-outlined-button id="add-destination-current" type="button" :title="currentFolderLabel" @click="chooseAddDestinations(true)">{{tr('Use current folder')}}</md-outlined-button>
+  <md-filled-button id="confirm-add-destinations" type="button" :disabled="!checkedDestinations.length" @click="chooseAddDestinations(false)">{{tr('Use selected folders')}}</md-filled-button>
  </div>
 </template>
 <template v-else>

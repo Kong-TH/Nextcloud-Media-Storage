@@ -9,6 +9,10 @@ Open work at this checkpoint:
 - **Sprint 05:** [US-MS-08 production acceptance](agile/user-stories/US-MS-08.md), including Snap/MySQL upgrade and backup/restore, proxy and logging checks, and deployment-specific load and recovery tests.
 - **Current work:** Continue the 0.13.0 multi-destination candidate on `feature/multi-folder-0.13`. Local UI/model validation and 382 exact-archive HTTP checks pass; installed new-dialog browser acceptance remains pending. Released 0.12.6 remains the integration baseline. App Store/production deployment of this candidate is not verified.
 
+## Destination option order — 2026-12-16
+
+The destination picker opens with all candidate folders checked. A single select-all toggle clears or restores the selection. Cancel, Use current folder, and Use selected folders are direct Material actions. The selected-folders action is disabled when the list is unchecked. Build and seven frontend test files passed. Chromium fixture command `node tests/frontend/browser.mjs --destinations-only` passed 70 checks and 105 CSRF-backed requests at 390 and 1440 px. Coverage includes initial selection, keyboard toggle, row clicks, empty selection, cancellation, and retry. The compact render was inspected. The local Nextcloud preview serves the updated 0.13.0 assets. Installed browser interaction remains pending.
+
 ## Local preview and commit approval
 
 A dedicated loopback preview at http://127.0.0.1:18118 served Nextcloud 35.0.4 and the exact Media Storage 0.13.0 archive. The signed-in app page reported 0.13.0. The owner replied that the preview was satisfactory and authorized a local commit while deferring release. This records the owner's feedback and the signed-in smoke check. A scripted end-to-end run of the destination dialog on installed Nextcloud remains pending.
